@@ -6,7 +6,9 @@ title: Cart Integration
 
 This deep dive covers how vouchers enter, stay in, and get revalidated inside the cart pipeline.
 
-The vouchers package integrates seamlessly with AIArmada Cart through the `InteractsWithVouchers` trait.
+The vouchers service provider decorates the cart manager with voucher operations owned by the `CartIntegration` feature. The Cart facade exposes these operations automatically when the package is registered.
+
+To work directly with an existing cart instance, construct `AIArmada\Vouchers\Features\CartIntegration\EntryPoints\CartWithVouchers` around that instance. This entry point also accepts a custom stacking policy through `setStackingPolicy()`.
 
 ## Applying Vouchers
 
@@ -37,7 +39,7 @@ Lower order = applied earlier in the calculation chain.
 ### Via ApplyVoucherToCart Action
 
 ```php
-use AIArmada\Vouchers\Actions\ApplyVoucherToCart;
+use AIArmada\Vouchers\Features\CartIntegration\Actions\ApplyVoucherToCart;
 use AIArmada\Cart\Facades\Cart;
 use AIArmada\Vouchers\Exceptions\InvalidVoucherException;
 
@@ -57,6 +59,10 @@ try {
 
 The Action is the canonical entrypoint. It delegates to `ValidateVoucherCode::run()` for eligibility, runs the `StackingPolicy` to enforce stacking policy, and auto-replaces conflicting vouchers when `stacking.auto_replace` is enabled.
 
+Codes read from cart metadata are revalidated on every cart read by `VoucherConditionProvider`. The provider seeds stacking with vouchers already applied directly to the cart, evaluates the same `StackingPolicy` sequentially, honors an explicit `target_definition` for monetary vouchers, and emits truthful percentage or fixed values. A voucher `max_discount` is carried as the cart condition's `maxDiscount` cap, so percentage discounts recalculate against the current cart base while never exceeding the voucher-wide maximum. A metadata code denied by stacking is never materialized as a cart condition.
+
+Free shipping vouchers use the cart's `free-shipping` condition application at the shipping phase instead of storing a shipping amount. The cart waives the shipping charge calculated in that same calculation, so adding, changing, or removing shipping after voucher application keeps the waiver correct and never discounts merchandise. `getCalculatedValue()` returns `0` for a free shipping voucher because the waiver is not a monetary line discount; checkout still records it as a non-monetary free-shipping commitment.
+
 ## Removing Vouchers
 
 ### Via Cart Facade
@@ -72,7 +78,7 @@ Cart::clearVouchers();
 ### Via RemoveVoucherFromCart Action
 
 ```php
-use AIArmada\Vouchers\Actions\RemoveVoucherFromCart;
+use AIArmada\Vouchers\Features\CartIntegration\Actions\RemoveVoucherFromCart;
 use AIArmada\Cart\Facades\Cart;
 
 RemoveVoucherFromCart::run(

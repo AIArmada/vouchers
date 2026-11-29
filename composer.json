@@ -36,5 +36,17 @@
     "aiarmada/affiliates": "Optional integration",
     "aiarmada/filament-cart": "Optional integration",
     "aiarmada/orders": "Optional integration"
+  },
+  "require-dev": {
+    "nikic/php-parser": "^5"
+  },
+  "scripts": {
+    "arch:boundaries": "@php tools/package-check.php",
+    "arch:boundaries:diff": "@php tools/package-check.php --diff-base=main",
+    "arch:writes": "@php tools/arch-writes.php",
+    "arch:check": [
+      "@arch:boundaries",
+      "@arch:writes"
+    ]
   }
 }

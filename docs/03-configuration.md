@@ -39,6 +39,7 @@ config value.
 
 - `default_currency` is the opinionated package default for money-like voucher fields.
 - `code.auto_uppercase` is always enabled, so code matching stays case-insensitive.
+- Generated codes sample uniformly from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` with `random_int`, keeping ambiguous characters such as `0`, `O`, `1`, and `I` out of issued codes. `code.length` covers the random suffix after `code.prefix`.
 
 ## Stacking Policies
 
@@ -176,7 +177,7 @@ Manual redemption is opt-in by default. The package expects manual flows to stay
 ],
 ```
 
-Reservation TTL is stored in seconds and defaults to 15 minutes.
+Reservation TTL is stored in seconds and defaults to 15 minutes. When owner scoping is enabled, reservation state and locks are partitioned by the effective owner, so different owners can hold independent reservations for the same global voucher.
 
 ## Checkout Integration
 
@@ -205,7 +206,7 @@ directly — the transition goes through the voucher state machine, and `Expired
 is terminal, so it is irreversible:
 
 ```php
-use AIArmada\Vouchers\Actions\ExpireVoucher;
+use AIArmada\Vouchers\Features\Lifecycle\Actions\ExpireVoucher;
 
 Voucher::query()
     ->live()

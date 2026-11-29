@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking\Rules;
 
-use AIArmada\Cart\Cart;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Contracts\StackingRuleInterface;
 use AIArmada\Vouchers\Stacking\Enums\StackingRuleType;
+use AIArmada\Vouchers\Stacking\StackingContext;
 use AIArmada\Vouchers\Stacking\StackingDecision;
 use Illuminate\Support\Collection;
 
@@ -24,7 +24,7 @@ final class MutualExclusionRule implements StackingRuleInterface
     public function evaluate(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart,
+        StackingContext $context,
         array $config
     ): StackingDecision {
         $exclusionGroups = $config['groups'] ?? [];

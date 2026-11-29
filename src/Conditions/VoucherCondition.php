@@ -12,8 +12,9 @@ use AIArmada\Cart\Conditions\Target;
 use AIArmada\Cart\Models\CartItem;
 use AIArmada\Cart\Runtime\CartConditionConvertible;
 use AIArmada\Vouchers\Data\VoucherData;
-use AIArmada\Vouchers\Enums\VoucherType;
+use AIArmada\Vouchers\Data\VoucherType;
 use AIArmada\Vouchers\Facades\Voucher;
+use AIArmada\Vouchers\Support\VoucherRulesFactory;
 use Illuminate\Contracts\Support\Arrayable;
 use JsonException;
 
@@ -27,7 +28,7 @@ use JsonException;
  */
 class VoucherCondition implements Arrayable, CartConditionConvertible
 {
-    public const RULE_FACTORY_KEY = 'voucher';
+    public const RULE_FACTORY_KEY = VoucherRulesFactory::FACTORY_KEY;
 
     private string $name;
 
@@ -62,7 +63,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
 
         // Convert voucher to cart condition format
         $value = $this->formatVoucherValue($voucher);
-        $target = $targetDefinition ?? $this->determineTarget($voucher);
+        $target = $targetDefinition ?? self::targetFor($voucher);
 
         $this->name = "voucher_{$voucher->code}";
         $this->type = 'voucher';
@@ -124,7 +125,8 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
             value: $this->value,
             attributes: $this->attributes,
             order: $this->order,
-            rules: $this->rules
+            rules: $this->rules,
+            maxDiscount: $this->getMaxDiscount()
         );
 
         return $this->cartCondition;
@@ -144,7 +146,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
         // Re-validate the voucher against current cart state
         $validationResult = Voucher::validate($this->voucher->code, $cart);
 
-        return $validationResult->isValid;
+        return $validationResult->matchesTerms($this->voucher->toArray());
     }
 
     /**
@@ -184,6 +186,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
         return [
             'voucher_code' => $this->voucher->code,
             'voucher_id' => $this->voucher->id,
+            'voucher_data' => $this->voucher->toArray(),
         ];
     }
 
@@ -195,43 +198,13 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
         return $this->voucher->type === VoucherType::FreeShipping;
     }
 
-    /**
-     * Apply the condition to a value.
-     *
-     * For free shipping vouchers, this should remove shipping costs.
-     * For other vouchers, use the parent's apply logic.
-     *
-     * @param  float  $value  The base value to apply the condition to
-     * @return float The modified value
-     */
-    public function apply(float $value): float
+    public function getMaxDiscount(): ?int
     {
-        if ($this->isFreeShipping()) {
-            // Free shipping logic can be handled here or by the shipping calculator
-            // For now, we return the value as-is and let shipping conditions handle it
-            return $value;
-        }
-
-        // Apply max discount cap if set
-        $result = $this->applyCondition($value);
-
-        if ($this->voucher->maxDiscount !== null) {
-            $discount = $value - $result;
-            $maxDiscount = $this->voucher->maxDiscount;
-
-            if ($discount > $maxDiscount) {
-                $result = $value - $maxDiscount;
-            }
-        }
-
-        return $result;
+        return $this->isFreeShipping() ? null : $this->voucher->maxDiscount;
     }
 
     /**
      * Calculate the checkout discount in integer minor units.
-     *
-     * The cart bridge still exposes `apply(float)` for the frozen cart
-     * contract, but checkout and stacking callers use this exact path.
      */
     public function getCalculatedValue(int $baseValue): int
     {
@@ -419,33 +392,6 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     }
 
     /**
-     * Apply the condition logic (similar to CartCondition::apply)
-     */
-    private function applyCondition(float $value): float
-    {
-        $conditionValue = $this->parseValue();
-
-        $result = match ($this->getOperator()) {
-            '+' => $value + $conditionValue,
-            '-' => $value - $conditionValue,
-            '*' => $value * abs($conditionValue),
-            '/' => abs($conditionValue) > 0 ? $value / abs($conditionValue) : $value,
-            '%' => $this->applyPercentage($value, $conditionValue),
-            default => $value,
-        };
-
-        return max(0, $result); // Ensure result is not negative
-    }
-
-    /**
-     * Apply percentage calculation
-     */
-    private function applyPercentage(float $value, float $percentage): float
-    {
-        return $value + ($value * $percentage);
-    }
-
-    /**
      * Get the operator from value
      */
     private function getOperator(): string
@@ -507,7 +453,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
         return match ($voucher->type) {
             VoucherType::Percentage => '-' . ($voucher->value / 100) . '%', // Convert basis points to percentage (1000 = 10.00%)
             VoucherType::Fixed => "-{$voucher->value}", // Value is already in cents
-            VoucherType::FreeShipping => '+0', // Free shipping is handled separately
+            VoucherType::FreeShipping => '+0',
             // Compound types - value is calculated dynamically
             VoucherType::BuyXGetY, VoucherType::Tiered, VoucherType::Bundle, VoucherType::Cashback => '+0',
         };
@@ -516,33 +462,34 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     /**
      * Determine the condition target definition based on voucher metadata and type.
      */
-    private function determineTarget(VoucherData $voucher): ConditionTarget
+    public static function targetFor(VoucherData $voucher): ConditionTarget
     {
-        $explicitTarget = $voucher->targetDefinition;
-        if (is_array($explicitTarget) && $this->hasConditionTargetKeys($explicitTarget)) {
-            return ConditionTarget::from($explicitTarget)
-                ->with($this->targetMeta($voucher));
-        }
-
         if ($voucher->type === VoucherType::FreeShipping) {
             return Target::cart()
-                ->phase(ConditionPhase::GRAND_TOTAL)
-                ->applyAggregate()
-                ->withMeta($this->targetMeta($voucher))
+                ->phase(ConditionPhase::SHIPPING)
+                ->applyFreeShipping()
+                ->withMeta(self::targetMeta($voucher))
                 ->build();
+        }
+
+        $explicitTarget = $voucher->targetDefinition;
+
+        if (is_array($explicitTarget) && self::hasConditionTargetKeys($explicitTarget)) {
+            return ConditionTarget::from($explicitTarget)
+                ->with(self::targetMeta($voucher));
         }
 
         return Target::cart()
             ->phase(ConditionPhase::CART_SUBTOTAL)
             ->applyAggregate()
-            ->withMeta($this->targetMeta($voucher))
+            ->withMeta(self::targetMeta($voucher))
             ->build();
     }
 
     /**
      * @param  array<string, mixed>  $targetDefinition
      */
-    private function hasConditionTargetKeys(array $targetDefinition): bool
+    private static function hasConditionTargetKeys(array $targetDefinition): bool
     {
         return array_key_exists('scope', $targetDefinition)
             || array_key_exists('phase', $targetDefinition)
@@ -552,7 +499,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     /**
      * @return array<string, mixed>
      */
-    private function targetMeta(VoucherData $voucher): array
+    private static function targetMeta(VoucherData $voucher): array
     {
         return [
             'source' => 'voucher',

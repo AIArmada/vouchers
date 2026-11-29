@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking\Contracts;
 
-use AIArmada\Cart\Cart;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Enums\StackingMode;
+use AIArmada\Vouchers\Stacking\StackingContext;
 use AIArmada\Vouchers\Stacking\StackingDecision;
 use Illuminate\Support\Collection;
 
@@ -23,13 +23,13 @@ interface StackingPolicyInterface
      *
      * @param  VoucherCondition  $newVoucher  The voucher to add
      * @param  Collection<int, VoucherCondition>  $existingVouchers  Currently applied vouchers
-     * @param  Cart  $cart  The cart being modified
+     * @param  StackingContext  $context  The cart or frozen checkout amount boundary
      * @return StackingDecision Whether the voucher can be added
      */
     public function canAdd(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart
+        StackingContext $context
     ): StackingDecision;
 
     /**
@@ -39,12 +39,12 @@ interface StackingPolicyInterface
      * This may involve removing the oldest, lowest-value, or lowest-priority vouchers.
      *
      * @param  Collection<int, VoucherCondition>  $vouchers  All vouchers including the new one
-     * @param  Cart  $cart  The cart being modified
+     * @param  StackingContext  $context  The cart or frozen checkout amount boundary
      * @return Collection<int, VoucherCondition> The vouchers that should remain
      */
     public function resolveConflict(
         Collection $vouchers,
-        Cart $cart
+        StackingContext $context
     ): Collection;
 
     /**
@@ -54,12 +54,12 @@ interface StackingPolicyInterface
      * Returns vouchers sorted by application order.
      *
      * @param  Collection<int, VoucherCondition>  $vouchers  Vouchers to order
-     * @param  Cart  $cart  The cart being modified
+     * @param  StackingContext  $context  The cart or frozen checkout amount boundary
      * @return Collection<int, VoucherCondition> Vouchers in optimal application order
      */
     public function getApplicationOrder(
         Collection $vouchers,
-        Cart $cart
+        StackingContext $context
     ): Collection;
 
     /**

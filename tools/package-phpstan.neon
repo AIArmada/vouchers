@@ -1,0 +1,20 @@
+parameters:
+    customRulesetUsed: true
+    configDirectories:
+        - %currentWorkingDirectory%/config
+        - %currentWorkingDirectory%/packages/vouchers/config
+    paths:
+        - ../src
+    excludePaths:
+        analyse:
+            - ../database/migrations/*
+            - ../src/Features/*/Database/Migrations/*
+    tmpDir: ../../../build/phpstan-arch-vouchers
+
+services:
+    -
+        class: PackageArchitecture\StaticAnalysis\PackageOwnedWriteRule
+        arguments:
+            projectRoot: null
+        tags:
+            - phpstan.rules.rule

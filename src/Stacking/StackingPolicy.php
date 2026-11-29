@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking;
 
-use AIArmada\Cart\Cart;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Contracts\StackingPolicyInterface;
 use AIArmada\Vouchers\Stacking\Enums\StackingMode;
@@ -17,13 +16,11 @@ use Illuminate\Support\Collection;
  * This is the canonical entry point for stacking logic. Clients create a policy
  * via static factories or the constructor, then use:
  *
- *     $policy->canAdd($newVoucher, $existingVouchers, $cart)  // StackingDecision
- *     $policy->resolveConflict($vouchers, $cart)              // Collection
- *     $policy->getApplicationOrder($vouchers, $cart)          // Collection
+ *     $policy->canAdd($newVoucher, $existingVouchers, $context)  // StackingDecision
+ *     $policy->resolveConflict($vouchers, $context)              // Collection
+ *     $policy->getApplicationOrder($vouchers, $context)          // Collection
  *
- * StackingPolicy defines the behavior (mode, rules) and delegates rule
- * evaluation to StackingEngine. StackingDecision is the immutable result
- * returned from rule evaluation.
+ * StackingPolicy evaluates configured rules in priority order.
  */
 class StackingPolicy implements StackingPolicyInterface
 {
@@ -61,7 +58,7 @@ class StackingPolicy implements StackingPolicyInterface
     public function canAdd(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart
+        StackingContext $context
     ): StackingDecision {
         if ($this->mode === StackingMode::None && $existingVouchers->isNotEmpty()) {
             return StackingDecision::deny(
@@ -85,38 +82,61 @@ class StackingPolicy implements StackingPolicyInterface
             );
         }
 
+        $rules = [];
+
+        foreach ($this->rules as $config) {
+            $type = $config['type'] ?? null;
+            $ruleType = is_string($type) ? StackingRuleType::tryFrom($type) : null;
+
+            if ($ruleType === null) {
+                return StackingDecision::deny('Unknown voucher stacking rule.');
+            }
+
+            $class = $ruleType->getRuleClass();
+            $rules[] = ['rule' => new $class, 'config' => $config];
+        }
+
+        usort($rules, static fn (array $left, array $right): int => $left['rule']->getPriority() <=> $right['rule']->getPriority());
+
+        foreach ($rules as $entry) {
+            $decision = $entry['rule']->evaluate($newVoucher, $existingVouchers, $context, $entry['config']);
+
+            if ($decision->isDenied()) {
+                return $decision;
+            }
+        }
+
         return StackingDecision::allow();
     }
 
     public function resolveConflict(
         Collection $vouchers,
-        Cart $cart
+        StackingContext $context
     ): Collection {
-        if ($vouchers->isEmpty()) {
-            return $vouchers;
+        $accepted = $vouchers->take(0);
+
+        // Select a valid subset using the same rules used at application time.
+        // Auto-optimization prefers higher estimated savings; it is not an
+        // exhaustive combinatorial search.
+        if ($this->autoOptimize) {
+            $subtotal = $context->rawSubtotal;
+            $vouchers = $vouchers->sortByDesc(
+                static fn (VoucherCondition $voucher): int => abs($voucher->getCalculatedValue($subtotal))
+            );
         }
 
-        $maxVouchers = $this->getMaxVouchers();
-
-        if ($maxVouchers === 0) {
-            return $vouchers->take(0)->values();
+        foreach ($vouchers as $voucher) {
+            if ($this->canAdd($voucher, $accepted, $context)->isAllowed()) {
+                $accepted->push($voucher);
+            }
         }
 
-        if ($maxVouchers < 0) {
-            return $vouchers;
-        }
-
-        if ($vouchers->count() <= $maxVouchers) {
-            return $vouchers;
-        }
-
-        // ponytail: best-combination removed with StackingEngine; return first N
-        return $vouchers->take($maxVouchers)->values();
+        return $accepted->values();
     }
 
     public function getApplicationOrder(
         Collection $vouchers,
-        Cart $cart
+        StackingContext $context
     ): Collection {
         if ($vouchers->count() <= 1) {
             return $vouchers;

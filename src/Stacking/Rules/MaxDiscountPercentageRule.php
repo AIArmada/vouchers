@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking\Rules;
 
-use AIArmada\Cart\Cart;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Contracts\StackingRuleInterface;
 use AIArmada\Vouchers\Stacking\Enums\StackingRuleType;
+use AIArmada\Vouchers\Stacking\StackingContext;
 use AIArmada\Vouchers\Stacking\StackingDecision;
 use Illuminate\Support\Collection;
 
@@ -23,7 +23,7 @@ final class MaxDiscountPercentageRule implements StackingRuleInterface
     public function evaluate(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart,
+        StackingContext $context,
         array $config
     ): StackingDecision {
         $maxPercentage = $config['value'] ?? self::DEFAULT_MAX_PERCENTAGE;
@@ -32,7 +32,7 @@ final class MaxDiscountPercentageRule implements StackingRuleInterface
             return StackingDecision::allow();
         }
 
-        $cartSubtotal = $this->getCartSubtotal($cart);
+        $cartSubtotal = $this->getCartSubtotal($context);
 
         if ($cartSubtotal <= 0) {
             return StackingDecision::allow();
@@ -66,10 +66,8 @@ final class MaxDiscountPercentageRule implements StackingRuleInterface
         return self::PRIORITY;
     }
 
-    private function getCartSubtotal(Cart $cart): int
+    private function getCartSubtotal(StackingContext $context): int
     {
-        $subtotal = $cart->subtotal();
-
-        return (int) $subtotal->getAmount();
+        return $context->rawSubtotal;
     }
 }

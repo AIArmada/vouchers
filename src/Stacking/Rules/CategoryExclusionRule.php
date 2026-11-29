@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking\Rules;
 
-use AIArmada\Cart\Cart;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Contracts\StackingRuleInterface;
 use AIArmada\Vouchers\Stacking\Enums\StackingRuleType;
+use AIArmada\Vouchers\Stacking\StackingContext;
 use AIArmada\Vouchers\Stacking\StackingDecision;
 use Illuminate\Support\Collection;
 
@@ -23,7 +23,7 @@ final class CategoryExclusionRule implements StackingRuleInterface
     public function evaluate(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart,
+        StackingContext $context,
         array $config
     ): StackingDecision {
         $maxPerCategory = $config['max_per_category'] ?? self::DEFAULT_MAX_PER_CATEGORY;
@@ -73,7 +73,7 @@ final class CategoryExclusionRule implements StackingRuleInterface
 
         $categories = $voucherData->metadata['target_categories'] ?? [];
 
-        return is_array($categories) ? $categories : [];
+        return is_array($categories) ? array_values(array_filter($categories, 'is_string')) : [];
     }
 
     /**

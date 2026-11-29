@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Stacking\Rules;
 
-use AIArmada\Cart\Cart;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 use AIArmada\Vouchers\Stacking\Contracts\StackingRuleInterface;
 use AIArmada\Vouchers\Stacking\Enums\StackingRuleType;
+use AIArmada\Vouchers\Stacking\StackingContext;
 use AIArmada\Vouchers\Stacking\StackingDecision;
 use Illuminate\Support\Collection;
 
@@ -22,7 +22,7 @@ final class MaxDiscountRule implements StackingRuleInterface
     public function evaluate(
         VoucherCondition $newVoucher,
         Collection $existingVouchers,
-        Cart $cart,
+        StackingContext $context,
         array $config
     ): StackingDecision {
         $maxDiscount = $config['value'] ?? null;
@@ -31,7 +31,7 @@ final class MaxDiscountRule implements StackingRuleInterface
             return StackingDecision::allow();
         }
 
-        $cartSubtotal = $this->getCartSubtotal($cart);
+        $cartSubtotal = $this->getCartSubtotal($context);
 
         $currentDiscount = $existingVouchers->sum(
             fn (VoucherCondition $v): int => abs($v->getCalculatedValue($cartSubtotal))
@@ -41,7 +41,7 @@ final class MaxDiscountRule implements StackingRuleInterface
         $totalDiscount = $currentDiscount + $newDiscount;
 
         if ($totalDiscount > $maxDiscount) {
-            $formattedMax = $this->formatMoney($maxDiscount, $cart);
+            $formattedMax = $this->formatMoney($maxDiscount);
 
             return StackingDecision::deny(
                 reason: "Total discount would exceed maximum of {$formattedMax}"
@@ -61,14 +61,12 @@ final class MaxDiscountRule implements StackingRuleInterface
         return self::PRIORITY;
     }
 
-    private function getCartSubtotal(Cart $cart): int
+    private function getCartSubtotal(StackingContext $context): int
     {
-        $subtotal = $cart->subtotal();
-
-        return (int) $subtotal->getAmount();
+        return $context->rawSubtotal;
     }
 
-    private function formatMoney(int $amountInCents, Cart $cart): string
+    private function formatMoney(int $amountInCents): string
     {
         return MoneyFormatter::formatMinor($amountInCents, (string) config('vouchers.default_currency', 'MYR'));
     }

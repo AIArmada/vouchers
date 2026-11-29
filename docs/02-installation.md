@@ -45,6 +45,8 @@ This creates the following tables:
 | `voucher_usage` | Tracks each voucher redemption |
 | `voucher_wallets` | User wallet entries for saved vouchers |
 
+Global voucher codes and unredeemed wallet entries are protected by generated unique keys, so PostgreSQL, SQLite, MySQL, and MariaDB all reject duplicates under concurrent writes. Owned voucher codes remain unique within each `(owner_type, owner_id)` tuple.
+
 ## JSON Column Type (PostgreSQL)
 
 For PostgreSQL users who want JSONB columns with GIN indexes, set the environment variable **before** running migrations:
@@ -87,7 +89,7 @@ Verify installation by creating a test voucher:
 
 ```php
 use AIArmada\Vouchers\Facades\Voucher;
-use AIArmada\Vouchers\Enums\VoucherType;
+use AIArmada\Vouchers\Data\VoucherType;
 
 $voucher = Voucher::create([
     'code' => 'TEST10',
