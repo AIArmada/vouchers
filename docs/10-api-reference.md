@@ -452,6 +452,18 @@ class VoucherRemoved
 
 ## Contracts
 
+### Revoke an unused voucher
+
+Resolve `VoucherRevocation` in the current owner context to expire an unused
+voucher under the same lock as redemption. Repeating a successful revocation
+is safe. A voucher with recorded usage is refused.
+
+```php
+use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherRevocation;
+
+app(VoucherRevocation::class)->handle('REWARD-CODE');
+```
+
 ### OwnerResolverInterface
 
 The vouchers package uses the global owner resolver contract from `commerce-support`.

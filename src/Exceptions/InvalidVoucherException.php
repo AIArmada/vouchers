@@ -30,4 +30,9 @@ class InvalidVoucherException extends VoucherException
     {
         return new self("Voucher '{$code}' has an invalid recipient assignment.");
     }
+
+    public static function alreadyUsed(string $code): self
+    {
+        return new self("Voucher '{$code}' was already used and cannot be revoked.");
+    }
 }
