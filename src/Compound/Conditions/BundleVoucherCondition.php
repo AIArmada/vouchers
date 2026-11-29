@@ -175,7 +175,7 @@ class BundleVoucherCondition extends CompoundVoucherCondition
     /**
      * Calculate the total value of bundle items.
      */
-    public function getBundleValue(Cart $cart): int
+    public function getBundleValue(Cart $cart, int $bundleCount = 1): int
     {
         $required = $this->getRequiredProducts();
         $items = $this->getCartItems($cart);
@@ -192,7 +192,7 @@ class BundleVoucherCondition extends CompoundVoucherCondition
             });
 
             if ($matchingItem !== null) {
-                $totalValue += $matchingItem->getRawPrice() * $requiredQty;
+                $totalValue += $matchingItem->getRawSubtotalForQuantity($requiredQty * $bundleCount);
             }
         }
 
@@ -204,7 +204,7 @@ class BundleVoucherCondition extends CompoundVoucherCondition
      */
     protected function calculateBundleDiscount(Cart $cart, int $bundleCount, string $discount): int
     {
-        $bundleValue = $this->getBundleValue($cart) * $bundleCount;
+        $bundleValue = $this->getBundleValue($cart, $bundleCount);
 
         if (str_ends_with($discount, '%')) {
             return $this->calculatePercentageAmount($bundleValue, $discount);

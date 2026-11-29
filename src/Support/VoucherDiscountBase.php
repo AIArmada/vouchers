@@ -9,6 +9,7 @@ use AIArmada\Cart\Collections\CartConditionCollection;
 use AIArmada\Cart\Conditions\CartCondition;
 use AIArmada\Cart\Conditions\ConditionTarget;
 use AIArmada\Cart\Conditions\Enums\ConditionPhase;
+use AIArmada\Cart\Conditions\Enums\ConditionScope;
 use AIArmada\Cart\Models\CartItem;
 use AIArmada\Vouchers\Conditions\VoucherCondition;
 
@@ -26,11 +27,14 @@ final class VoucherDiscountBase
 
     public static function conditionsForEvaluation(Cart $cart): CartConditionCollection
     {
+        $items = $cart->getItems();
         $conditions = $cart->getStoredConditions();
 
         foreach ($cart->getDynamicConditions() as $name => $condition) {
             if (in_array($condition->getType(), ['voucher', 'shipping'], true)
                 && ! $conditions->has($name)
+                && $condition->getTargetDefinition()->scope !== ConditionScope::ITEMS
+                && ! $items->contains(static fn (CartItem $item): bool => $item->hasCondition($condition->getName()))
                 && $condition->shouldApply($cart)) {
                 $conditions->put($name, $condition->withoutRules());
             }
@@ -50,7 +54,8 @@ final class VoucherDiscountBase
                 $phase = $condition->getTargetDefinition()->phase;
 
                 return $phase->order() < $target->phase->order()
-                    || ($phase === $target->phase && $condition->getOrder() <= $order);
+                    || ($phase === $target->phase && ($condition->getOrder() <= $order
+                        || ($phase === ConditionPhase::SHIPPING && $condition->isCharge())));
             },
         );
 
@@ -58,10 +63,14 @@ final class VoucherDiscountBase
             static fn (CartItem $item): int => $item->getRawSubtotal(),
         );
 
-        return max(0, $cart->evaluateConditionPipeline(
+        $result = $cart->evaluateConditionPipeline(
             conditions: $filtered,
             initialAmount: $initialAmount,
-        )->finalAmount);
+        );
+
+        return $target->phase === ConditionPhase::SHIPPING
+            ? $result->shippingTotal()
+            : max(0, $result->finalAmount);
     }
 
     public static function forAmounts(
@@ -110,6 +119,16 @@ final class VoucherDiscountBase
             }
 
             $vouchers[$voucher->getVoucherCode()] = $voucher;
+        }
+
+        foreach ($cart->getItems() as $item) {
+            foreach ($item->getConditions()->byType('voucher') as $condition) {
+                $voucher = VoucherCondition::fromCartCondition($condition);
+
+                if ($voucher !== null) {
+                    $vouchers[$voucher->getVoucherCode()] = $voucher;
+                }
+            }
         }
 
         return $vouchers;

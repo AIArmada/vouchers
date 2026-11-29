@@ -143,22 +143,20 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
             }
 
             $itemQty = min($item->quantity, $remainingGetQty);
-            $itemPrice = $item->getRawPrice();
-            $itemDiscount = $this->calculateItemDiscount($itemPrice * $itemQty, $discount);
+            $itemDiscount = $this->calculateItemDiscount($item->getRawSubtotalForQuantity($itemQty), $discount);
 
             $currentDiscount += $itemDiscount;
             $remainingGetQty -= $itemQty;
         }
 
         // Split discount evenly across applications for tracking
-        $discountPerApplication = (int) ceil($currentDiscount / $applicationCount);
+        $discountPerApplication = intdiv($currentDiscount, $applicationCount);
+        $remainder = $currentDiscount % $applicationCount;
 
         for ($i = 0; $i < $applicationCount; $i++) {
             $applications[] = [
                 'items' => $sortedGetItems->take($getQuantity)->all(),
-                'discount' => $i === $applicationCount - 1
-                    ? $currentDiscount - ($discountPerApplication * ($applicationCount - 1))
-                    : $discountPerApplication,
+                'discount' => $discountPerApplication + ($i < $remainder ? 1 : 0),
             ];
         }
 
