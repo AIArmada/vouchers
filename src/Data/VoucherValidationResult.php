@@ -104,12 +104,13 @@ final readonly class VoucherValidationResult implements JsonSerializable
         return true;
     }
 
-    /** @return array{is_valid: bool, reason: ?string, details: ?array} */
+    /** @return array{is_valid: bool, reason: ?string, details: array<string, mixed>|null} */
     public function toArray(): array
     {
         return ['is_valid' => $this->isValid, 'reason' => $this->reason, 'details' => $this->details];
     }
 
+    /** @return array{is_valid: bool, reason: ?string, details: array<string, mixed>|null} */
     public function jsonSerialize(): array
     {
         return $this->toArray();

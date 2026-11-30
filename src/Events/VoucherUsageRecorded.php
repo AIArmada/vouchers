@@ -25,7 +25,7 @@ final class VoucherUsageRecorded
         $this->initializeEventData();
     }
 
-    public function getDiscountAmountCents(): ?int
+    public function getDiscountAmountCents(): int
     {
         return $this->usage->discountAmount;
     }

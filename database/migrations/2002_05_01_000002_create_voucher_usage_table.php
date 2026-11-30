@@ -33,7 +33,6 @@ return new class extends Migration
             $table->{$jsonType}('metadata')->nullable();
             $table->timestampTz('used_at');
 
-            // Indexes
             $table->unique(['voucher_id', 'idempotency_key'], 'voucher_usage_idempotency_unique');
             // Note: nullableUuidMorphs('redeemed_by') already creates index on ['redeemed_by_type', 'redeemed_by_id']
             $table->index('channel'); // For filtering by redemption channel

@@ -26,7 +26,6 @@ return new class extends Migration
             $table->string('name');
             $table->text('description')->nullable();
 
-            // Discount configuration
             $table->string('type'); // percentage, fixed, free_shipping
             $table->bigInteger('value'); // For percentage: store as basis points (e.g., 10.50% = 1050). For fixed: store as cents
             $jsonType = commerce_json_column_type('vouchers', 'jsonb');
@@ -45,12 +44,10 @@ return new class extends Migration
             $table->unsignedBigInteger('applied_count')->default(0);
             $table->boolean('allows_manual_redemption')->default(false);
 
-            // Validity period
             $table->timestampTz('starts_at')->nullable();
             $table->timestampTz('expires_at')->nullable();
             $table->string('status')->default(Active::getMorphClass()); // active, paused, expired, depleted
 
-            // Metadata
             $table->{$jsonType}('target_definition')->nullable();
             $table->{$jsonType}('metadata')->nullable();
             $table->{$jsonType}('stacking_rules')->nullable();
@@ -71,7 +68,6 @@ return new class extends Migration
 
             $table->timestampsTz();
 
-            // Indexes
             $table->index(['starts_at', 'expires_at']);
             // Codes are unique per owner so tenants can reuse names like WELCOME10.
             $table->unique(['owner_type', 'owner_id', 'code'], 'vouchers_owner_code_unique');

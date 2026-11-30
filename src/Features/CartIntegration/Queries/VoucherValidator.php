@@ -199,7 +199,7 @@ final class VoucherValidator implements VoucherValidation
             $targeting = $targetDefinition;
         }
 
-        if (! is_array($targeting) || empty($targeting)) {
+        if ($targeting === []) {
             return null;
         }
 

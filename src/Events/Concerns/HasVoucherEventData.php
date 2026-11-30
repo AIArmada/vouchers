@@ -80,9 +80,6 @@ trait HasVoucherEventData
         return $this->cart->getIdentifier();
     }
 
-    /**
-     * Get the cart instance name.
-     */
     public function getCartInstance(): ?string
     {
         if (! property_exists($this, 'cart') || $this->cart === null) {

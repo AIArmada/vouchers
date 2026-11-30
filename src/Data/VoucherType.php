@@ -6,7 +6,6 @@ namespace AIArmada\Vouchers\Data;
 
 enum VoucherType: string
 {
-    // Simple Types
     case Percentage = 'percentage';
     case Fixed = 'fixed';
     case FreeShipping = 'free_shipping';
@@ -18,8 +17,6 @@ enum VoucherType: string
     case Cashback = 'cashback';
 
     /**
-     * Get all simple voucher types.
-     *
      * @return array<self>
      */
     public static function simpleTypes(): array
@@ -32,8 +29,6 @@ enum VoucherType: string
     }
 
     /**
-     * Get all compound voucher types.
-     *
      * @return array<self>
      */
     public static function compoundTypes(): array
@@ -86,9 +81,6 @@ enum VoucherType: string
         };
     }
 
-    /**
-     * Check if this voucher type applies at checkout time.
-     */
     public function appliesAtCheckout(): bool
     {
         return match ($this) {
@@ -97,17 +89,11 @@ enum VoucherType: string
         };
     }
 
-    /**
-     * Check if this voucher type requires post-checkout processing.
-     */
     public function requiresPostCheckout(): bool
     {
         return $this === self::Cashback;
     }
 
-    /**
-     * Check if this voucher type can apply item-level discounts.
-     */
     public function hasItemLevelDiscounts(): bool
     {
         return match ($this) {
@@ -117,9 +103,6 @@ enum VoucherType: string
         };
     }
 
-    /**
-     * Get the color for UI display.
-     */
     public function color(): string
     {
         return match ($this) {

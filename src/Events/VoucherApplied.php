@@ -35,9 +35,6 @@ class VoucherApplied implements VoucherEventInterface
         $this->initializeEventData();
     }
 
-    /**
-     * Get the event type identifier.
-     */
     public function getEventType(): string
     {
         return 'voucher.applied';

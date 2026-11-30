@@ -262,7 +262,7 @@ abstract class CompoundVoucherCondition implements Arrayable, CartConditionConve
     }
 
     /**
-     * Create a product matcher from config.
+     * @param  array<string, mixed>  $config
      */
     protected function createMatcher(array $config): ProductMatcherInterface
     {

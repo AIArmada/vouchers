@@ -30,7 +30,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property array<string, mixed>|null $metadata
  * @property array<string, mixed>|null $cart_snapshot
  * @property CarbonImmutable $used_at
- * @property-read Voucher $voucher
+ * @property-read Voucher|null $voucher
  * @property-read Model|null $redeemedBy
  * @property-read string $user_identifier
  * @property-read string $cart_identifier

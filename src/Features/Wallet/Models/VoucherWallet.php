@@ -141,7 +141,7 @@ final class VoucherWallet extends Model implements Auditable
 
     public function isExpired(): bool
     {
-        return $this->voucherState()?->expired ?? false;
+        return $this->voucherState()->expired ?? false;
     }
 
     public function canBeUsed(): bool
@@ -150,7 +150,7 @@ final class VoucherWallet extends Model implements Auditable
             return false;
         }
 
-        return $this->voucherState()?->redeemable ?? false;
+        return $this->voucherState()->redeemable ?? false;
     }
 
     protected function casts(): array
