@@ -91,7 +91,7 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
 
         $buyQuantity = (int) $this->getConfig('buy.quantity', 1);
         $getQuantity = (int) $this->getConfig('get.quantity', 1);
-        $maxApplications = $this->getConfig('max_applications') ?? PHP_INT_MAX;
+        $maxApplications = (int) ($this->getConfig('max_applications') ?? PHP_INT_MAX);
         $discount = $this->getConfig('get.discount', '100%');
         $selectionStrategy = $this->getSelectionStrategy();
 

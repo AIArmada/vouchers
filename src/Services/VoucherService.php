@@ -25,6 +25,7 @@ use AIArmada\Vouchers\Features\Wallet\Api\WalletRemoval;
 use AIArmada\Vouchers\Runtime\VoucherServiceInterface;
 use Akaunting\Money\Money;
 use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
 
 class VoucherService implements VoucherServiceInterface
 {
@@ -153,7 +154,7 @@ class VoucherService implements VoucherServiceInterface
      */
     public function addToWallet(string $code, Model $holder, ?array $metadata = null): WalletClaimData
     {
-        return app(WalletClaim::class)->handle($code, EloquentRecordReference::fromModel($holder), $metadata);
+        return app(WalletClaim::class)->handle($code, EloquentRecordReference::fromModel($holder) ?? throw new InvalidArgumentException('Wallet holder must be persisted.'), $metadata);
     }
 
     /**

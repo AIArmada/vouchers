@@ -10,10 +10,12 @@ use AIArmada\Cart\Models\CartItem;
 use AIArmada\Vouchers\Facades\Voucher;
 use InvalidArgumentException;
 
+/** @implements RulesFactoryInterface<Cart, CartItem> */
 final class VoucherRulesFactory implements RulesFactoryInterface
 {
     public const FACTORY_KEY = 'voucher';
 
+    /** @param RulesFactoryInterface<Cart, CartItem>|null $fallback */
     public function __construct(private ?RulesFactoryInterface $fallback = null) {}
 
     public static function attachTo(Cart $cart): Cart
@@ -81,6 +83,7 @@ final class VoucherRulesFactory implements RulesFactoryInterface
         return $keys;
     }
 
+    /** @return RulesFactoryInterface<Cart, CartItem>|null */
     public function getFallback(): ?RulesFactoryInterface
     {
         return $this->fallback;

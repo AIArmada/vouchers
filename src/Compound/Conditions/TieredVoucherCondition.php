@@ -151,7 +151,7 @@ class TieredVoucherCondition extends CompoundVoucherCondition
         }
 
         $baseValue = $this->getCalculationBaseValue($cart);
-        $minValue = $nextTier['min_value'] ?? 0;
+        $minValue = (int) ($nextTier['min_value'] ?? 0);
 
         return max(0, $minValue - $baseValue);
     }

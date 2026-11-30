@@ -14,6 +14,7 @@ use AIArmada\Vouchers\Features\Wallet\Models\VoucherWallet;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 
 /**
  * @mixin Model
@@ -38,7 +39,7 @@ trait HasVoucherWallet
      */
     public function addVoucherToWallet(string $voucherCode): VoucherWallet
     {
-        $holder = EloquentRecordReference::fromModel($this);
+        $holder = EloquentRecordReference::fromModel($this) ?? throw new InvalidArgumentException('Wallet holder must be persisted.');
         $claim = app(WalletClaim::class)->handle($voucherCode, $holder);
 
         return $this->voucherWallets()->whereKey($claim->id)->firstOrFail();
@@ -120,7 +121,7 @@ trait HasVoucherWallet
             ->whereNotNull('claimed_at')
             ->whereNull('redeemed_at')
             ->chunkById(100, static function (Collection $wallets) use ($reader, $expired, $limit, $matches): bool {
-                $states = $reader->readMany($wallets->pluck('voucher_id')->unique()->values()->all());
+                $states = $reader->readMany(array_values(array_unique(array_map('strval', $wallets->pluck('voucher_id')->all()))));
 
                 foreach ($wallets as $wallet) {
                     $state = $states[$wallet->voucher_id] ?? null;

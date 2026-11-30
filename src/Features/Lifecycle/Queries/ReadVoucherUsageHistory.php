@@ -24,13 +24,12 @@ final class ReadVoucherUsageHistory implements VoucherUsageHistory
             return [];
         }
 
-        return $voucher->usages()
+        return array_values($voucher->usages()
             ->latest('used_at')
             ->orderByDesc('id')
             ->limit(max(1, min(1000, $limit)))
             ->get()
             ->map(static fn (VoucherUsage $usage): VoucherUsageData => VoucherUsageSnapshot::fromModel($usage))
-            ->values()
-            ->all();
+            ->all());
     }
 }

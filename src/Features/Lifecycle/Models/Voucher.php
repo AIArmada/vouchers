@@ -7,6 +7,7 @@ namespace AIArmada\Vouchers\Features\Lifecycle\Models;
 use AIArmada\Affiliates\Enums\CommissionType;
 use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
+use AIArmada\CommerceSupport\Support\IdentifierExpression;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Traits\HasOwner;
@@ -27,6 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use LogicException;
 use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Activitylog\Support\LogOptions;
 use Spatie\ModelStates\HasStates;
@@ -222,24 +224,20 @@ class Voucher extends Model implements Auditable
      * Canonical SQL predicate for a live voucher and its query bindings.
      *
      * @param  Builder<Voucher>  $query
-     * @return array{sql: string, bindings: list<mixed>}
+     * @return array{sql: IdentifierExpression, bindings: list<mixed>}
      */
     public function livePredicate(Builder $query, ?CarbonImmutable $now = null): array
     {
         $voucherTable = $this->getTable();
         $usageTable = (new VoucherUsage)->getTable();
-        $grammar = $query->getQuery()->getGrammar();
         $now ??= CarbonImmutable::now();
-        $wrappedStatus = $grammar->wrap($voucherTable . '.status');
-        $wrappedStartsAt = $grammar->wrap($voucherTable . '.starts_at');
-        $wrappedExpiresAt = $grammar->wrap($voucherTable . '.expires_at');
-        $wrappedUsageLimit = $grammar->wrap($voucherTable . '.usage_limit');
-        $wrappedVoucherId = $grammar->wrap($voucherTable . '.id');
-        $wrappedUsageTable = $grammar->wrapTable($usageTable);
-        $wrappedUsageVoucherId = $grammar->wrap($usageTable . '.voucher_id');
 
         return [
-            'sql' => "{$wrappedStatus} = ? AND ({$wrappedStartsAt} IS NULL OR {$wrappedStartsAt} <= ?) AND ({$wrappedExpiresAt} IS NULL OR {$wrappedExpiresAt} >= ?) AND ({$wrappedUsageLimit} IS NULL OR (SELECT COUNT(*) FROM {$wrappedUsageTable} WHERE {$wrappedUsageVoucherId} = {$wrappedVoucherId}) < {$wrappedUsageLimit})",
+            'sql' => new IdentifierExpression(
+                '%1$s = ? AND (%2$s IS NULL OR %2$s <= ?) AND (%3$s IS NULL OR %3$s >= ?) AND (%4$s IS NULL OR (SELECT COUNT(*) FROM %5$s WHERE %6$s = %7$s) < %4$s)',
+                [$voucherTable . '.status', $voucherTable . '.starts_at', $voucherTable . '.expires_at', $voucherTable . '.usage_limit', $usageTable, $usageTable . '.voucher_id', $voucherTable . '.id'],
+                [4],
+            ),
             'bindings' => [VoucherStatus::normalize(Active::class), $now, $now],
         ];
     }
@@ -583,7 +581,7 @@ class Voucher extends Model implements Auditable
             $code,
             $ownerType,
             $ownerId === null ? null : (string) $ownerId,
-            $this->getConnection()->getName(),
+            $this->getConnection()->getName() ?? throw new LogicException('Voucher requires a named connection.'),
         );
     }
 
