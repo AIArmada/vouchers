@@ -65,6 +65,7 @@ use Spatie\ModelStates\HasStates;
  * @property int $stacking_priority
  * @property string|null $promotion_id
  * @property string|null $affiliate_id
+ * @property bool $auto_generated
  * @property string|null $affiliate_program_id
  * @property CommissionType|null $affiliate_commission_type
  * @property int|null $affiliate_commission_value
@@ -599,6 +600,7 @@ class Voucher extends Model implements Auditable
             'usage_limit_per_user' => 'integer',
             'applied_count' => 'integer',
             'allows_manual_redemption' => 'boolean',
+            'auto_generated' => 'boolean',
             'starts_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'paused_at' => 'immutable_datetime',

@@ -55,6 +55,9 @@ return new class extends Migration
             $table->integer('stacking_priority')->default(100);
             $table->foreignUuid('promotion_id')->nullable();
             $table->foreignUuid('affiliate_id')->nullable();
+            $table->boolean('auto_generated')->default(false);
+            $table->uuid('auto_affiliate_id')->nullable()->storedAs('CASE WHEN auto_generated THEN affiliate_id ELSE NULL END');
+            $table->unique('auto_affiliate_id', 'vouchers_auto_affiliate_unique');
             $table->foreignUuid('affiliate_program_id')->nullable();
 
             // Affiliate commission override

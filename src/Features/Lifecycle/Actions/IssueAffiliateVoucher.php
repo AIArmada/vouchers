@@ -7,6 +7,8 @@ namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 use AIArmada\Affiliates\Features\Identity\Api\AffiliateLifecycleRecord;
 use AIArmada\Affiliates\Features\Identity\Api\AffiliateVoucherIssuer;
 use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
+use Illuminate\Database\UniqueConstraintViolationException;
+use LogicException;
 
 final class IssueAffiliateVoucher implements AffiliateVoucherIssuer
 {
@@ -17,33 +19,54 @@ final class IssueAffiliateVoucher implements AffiliateVoucherIssuer
 
     public function issue(AffiliateLifecycleRecord $affiliate): ?string
     {
-        $reference = $affiliate->reference;
+        $connection = (new Voucher)->getConnection();
 
-        if (Voucher::query()->withoutOwnerScope()
+        if ($connection->transactionLevel() === 0) {
+            throw new LogicException('Affiliate voucher issuance requires the affiliate provisioning transaction.');
+        }
+
+        $reference = $affiliate->reference;
+        $existing = Voucher::query()->withoutOwnerScope()
             ->where('affiliate_id', $reference->id)
             ->where('owner_type', $reference->ownerType)
-            ->where('owner_id', $reference->ownerId)
-            ->exists()) {
+            ->where('owner_id', $reference->ownerId);
+
+        if ((clone $existing)->exists()) {
             return null;
         }
 
         $defaults = (array) config('vouchers.affiliates.voucher_defaults', []);
 
-        $voucher = Voucher::create([
-            'code' => $this->code($affiliate->code),
-            'name' => sprintf('%s Referral Discount', $affiliate->name),
-            'description' => sprintf('Referral discount code for affiliate %s', $affiliate->code),
-            'type' => $defaults['type'] ?? 'percentage',
-            'value' => $defaults['value'] ?? 1000,
-            'currency' => $defaults['currency'] ?? config('vouchers.default_currency', 'MYR'),
-            'status' => $defaults['status'] ?? 'active',
-            'affiliate_id' => $reference->id,
-            'owner_type' => $reference->ownerType,
-            'owner_id' => $reference->ownerId,
-            'metadata' => ['auto_generated' => true],
-        ]);
+        try {
+            return $connection->transaction(function () use ($affiliate, $reference, $defaults): string {
+                $voucher = new Voucher([
+                    'code' => $this->code($affiliate->code),
+                    'name' => sprintf('%s Referral Discount', $affiliate->name),
+                    'description' => sprintf('Referral discount code for affiliate %s', $affiliate->code),
+                    'type' => $defaults['type'] ?? 'percentage',
+                    'value' => $defaults['value'] ?? 1000,
+                    'currency' => $defaults['currency'] ?? config('vouchers.default_currency', 'MYR'),
+                    'status' => $defaults['status'] ?? 'active',
+                    'affiliate_id' => $reference->id,
+                    'owner_type' => $reference->ownerType,
+                    'owner_id' => $reference->ownerId,
+                ]);
 
-        return $voucher->code;
+                $voucher->forceFill(['auto_generated' => true]);
+
+                if (! $voucher->save()) {
+                    throw new LogicException('Affiliate voucher issuance was cancelled.');
+                }
+
+                return $voucher->code;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            if ((clone $existing)->where('auto_generated', true)->exists()) {
+                return null;
+            }
+
+            throw $exception;
+        }
     }
 
     private function code(string $affiliateCode): string
