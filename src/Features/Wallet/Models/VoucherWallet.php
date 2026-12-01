@@ -7,6 +7,7 @@ namespace AIArmada\Vouchers\Features\Wallet\Models;
 use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeKey;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
@@ -91,7 +92,7 @@ final class VoucherWallet extends Model implements Auditable
     {
         $voucherId = (string) $this->voucher_id;
 
-        if (! config('vouchers.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
             return $voucherId . '|' . OwnerScopeKey::GLOBAL;
         }
 

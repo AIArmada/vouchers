@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Wallet\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletTimestampTransition;
 use AIArmada\Vouchers\Features\Wallet\Models\VoucherWallet;
@@ -39,7 +40,7 @@ final readonly class TransitionWalletTimestamp implements WalletTimestampTransit
     {
         $column = $redeemed ? 'redeemed_at' : 'claimed_at';
 
-        $fresh = config('vouchers.owner.enabled', false)
+        $fresh = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
             ? OwnerWriteGuard::findOrFailForOwner(VoucherWallet::class, $walletId, lockForUpdate: true)
             : VoucherWallet::query()->whereKey($walletId)->lockForUpdate()->firstOrFail();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Vouchers\Concerns\NormalizesVoucherCodes;
 use AIArmada\Vouchers\Data\VoucherData;
 use AIArmada\Vouchers\Events\VoucherCreated;
@@ -84,7 +85,7 @@ final class CreateVoucher implements VoucherCreator
 
                     $createData = VoucherAffiliateOwnershipGuard::sanitize($createData);
 
-                    if (config('vouchers.owner.enabled', false)) {
+                    if (OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
                         $owner = OwnerContext::resolveConfigured(VoucherModel::ownerScopeConfig());
                         OwnerContext::assertResolvedOrExplicitGlobal($owner);
 

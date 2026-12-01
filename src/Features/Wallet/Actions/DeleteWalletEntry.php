@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Wallet\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletEntryDeletion;
 use AIArmada\Vouchers\Features\Wallet\Models\VoucherWallet;
@@ -37,7 +38,7 @@ final readonly class DeleteWalletEntry implements WalletEntryDeletion
 
     private function deleteLocked(string $walletId): bool
     {
-        $locked = config('vouchers.owner.enabled', false)
+        $locked = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
             ? OwnerWriteGuard::findOrFailForOwner(VoucherWallet::class, $walletId, lockForUpdate: true)
             : VoucherWallet::query()->whereKey($walletId)->lockForUpdate()->first();
 

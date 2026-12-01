@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherDeletion;
 use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
@@ -37,7 +38,7 @@ final class DeleteVoucher implements VoucherDeletion
 
     private function deleteLocked(string $voucherId): bool
     {
-        $locked = config('vouchers.owner.enabled', false)
+        $locked = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
             ? OwnerWriteGuard::findOrFailForOwner(Voucher::class, $voucherId, lockForUpdate: true)
             : Voucher::query()->whereKey($voucherId)->lockForUpdate()->first();
 

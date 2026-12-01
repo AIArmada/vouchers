@@ -6,6 +6,7 @@ namespace AIArmada\Vouchers\Features\Lifecycle\Persistence;
 
 use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
 use AIArmada\CommerceSupport\Persistence\OwnerCache;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Vouchers\Concerns\NormalizesVoucherCodes;
 use AIArmada\Vouchers\Data\VoucherData;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherLookupInvalidation;
@@ -92,7 +93,7 @@ final class VoucherLookupCache implements VoucherLookupInvalidation
 
     private function ownerFromIdentity(?string $ownerType, ?string $ownerId): ?OwnerScopeIdentifiable
     {
-        if (! config('vouchers.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
             return null;
         }
 

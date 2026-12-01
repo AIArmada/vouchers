@@ -6,6 +6,7 @@ namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Data\RecordReference;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Vouchers\Data\VoucherType;
 use AIArmada\Vouchers\Exceptions\ManualRedemptionNotAllowedException;
@@ -174,8 +175,8 @@ final class RedeemVoucher implements VoucherRedemption
             return null;
         }
 
-        if (! config('vouchers.owner.enabled', false)) {
-            if (config('orders.owner.enabled', false) && ! Order::query()->whereKey($order->getKey())->exists()) {
+        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
+            if (OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled && ! Order::query()->whereKey($order->getKey())->exists()) {
                 throw new AuthorizationException('The order is not visible in the current owner scope.');
             }
 

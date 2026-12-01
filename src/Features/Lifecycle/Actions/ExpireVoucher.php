@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Events\VoucherExpired;
 use AIArmada\Vouchers\Exceptions\VoucherNotFoundException;
@@ -33,7 +34,7 @@ final class ExpireVoucher implements VoucherExpiry
                 throw VoucherNotFoundException::withCode($code);
             }
 
-            if (config('vouchers.owner.enabled', false)) {
+            if (OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
                 OwnerWriteGuard::findOrFailForOwner(Voucher::class, $voucher->getKey());
             }
 

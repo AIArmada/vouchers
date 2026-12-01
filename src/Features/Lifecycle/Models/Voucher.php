@@ -10,6 +10,7 @@ use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
 use AIArmada\CommerceSupport\Support\IdentifierExpression;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
 use AIArmada\Vouchers\Data\VoucherType;
@@ -189,11 +190,11 @@ class Voucher extends Model implements Auditable
      */
     public function scopeForOwner(Builder $query, Model | string | null $owner = OwnerContext::CURRENT, bool $includeGlobal = false): Builder
     {
-        if (! config('vouchers.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
             return $query;
         }
 
-        $includeGlobal = $includeGlobal && (bool) config('vouchers.owner.include_global', false);
+        $includeGlobal = $includeGlobal && OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal;
 
         return $this->baseScopeForOwner($query, $owner, $includeGlobal);
     }

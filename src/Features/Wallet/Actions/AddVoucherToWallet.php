@@ -6,6 +6,7 @@ namespace AIArmada\Vouchers\Features\Wallet\Actions;
 
 use AIArmada\CommerceSupport\Data\RecordReference;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Vouchers\Data\WalletClaimData;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherCatalog;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletClaim;
@@ -40,7 +41,7 @@ final class AddVoucherToWallet implements WalletClaim
         return $connection->transaction(function () use ($code, $holder, $metadata, $voucherId, $connection): WalletClaimData {
             $id = $this->catalog->lockForWalletClaim($code, $voucherId, $holder->type, $holder->id);
 
-            $owner = config('vouchers.owner.enabled', false)
+            $owner = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
                 ? OwnerContext::resolveConfigured(VoucherWallet::ownerScopeConfig())
                 : null;
 

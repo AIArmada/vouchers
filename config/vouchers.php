@@ -103,9 +103,9 @@ return [
     |--------------------------------------------------------------------------
     */
     'owner' => [
-        'enabled' => env('VOUCHERS_OWNER_ENABLED', false),
-        'include_global' => false,
-        'auto_assign_on_create' => true,
+        'enabled' => env('VOUCHERS_OWNER_ENABLED'),
+        'include_global' => env('VOUCHERS_OWNER_INCLUDE_GLOBAL'),
+        'auto_assign_on_create' => env('VOUCHERS_OWNER_AUTO_ASSIGN_ON_CREATE'),
     ],
 
     /*

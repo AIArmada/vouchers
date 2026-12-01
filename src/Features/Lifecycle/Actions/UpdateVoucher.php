@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Concerns\NormalizesVoucherCodes;
 use AIArmada\Vouchers\Data\VoucherData;
@@ -27,7 +28,7 @@ final class UpdateVoucher implements VoucherUpdater
     public function handle(string $voucherId, array $data): VoucherData
     {
         return (new VoucherModel)->getConnection()->transaction(function () use ($voucherId, $data): VoucherData {
-            $locked = config('vouchers.owner.enabled', false)
+            $locked = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
                 ? OwnerWriteGuard::findOrFailForOwner(VoucherModel::class, $voucherId, lockForUpdate: true)
                 : VoucherModel::query()->whereKey($voucherId)->lockForUpdate()->firstOrFail();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Vouchers\Data\VoucherType;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherBatchIssuer;
 use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
@@ -22,7 +23,7 @@ final readonly class GenerateVoucherBatch implements VoucherBatchIssuer
             throw ValidationException::withMessages(['count' => 'Generate between 1 and 100 vouchers per batch.']);
         }
 
-        if (config('vouchers.owner.enabled', false)) {
+        if (OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
             OwnerContext::assertResolvedOrExplicitGlobal(OwnerContext::resolveConfigured(Voucher::ownerScopeConfig()), 'Bulk voucher generation requires an owner context or explicit global context.');
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherAvailability;
 use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
@@ -16,7 +17,7 @@ final readonly class ChangeVoucherAvailability implements VoucherAvailability
     public function handle(string $voucherId, bool $active): void
     {
         (new Voucher)->getConnection()->transaction(function () use ($voucherId, $active): void {
-            $locked = config('vouchers.owner.enabled', false)
+            $locked = OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled
                 ? OwnerWriteGuard::findOrFailForOwner(Voucher::class, $voucherId, lockForUpdate: true)
                 : Voucher::query()->whereKey($voucherId)->lockForUpdate()->firstOrFail();
             $expected = $active ? Paused::class : Active::class;

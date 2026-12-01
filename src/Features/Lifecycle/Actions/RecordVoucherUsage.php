@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Data\RecordReference;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Data\VoucherUsageData;
 use AIArmada\Vouchers\Events\VoucherUsageRecorded;
@@ -62,8 +63,8 @@ final class RecordVoucherUsage implements VoucherUsageRecorder
             if (! $lockedVoucher) {
                 throw new VoucherNotFoundException("Voucher with code '{$code}' not found.");
             }
-            if (config('vouchers.owner.enabled', false)) {
-                OwnerWriteGuard::findOrFailForOwner(VoucherModel::class, $lockedVoucher->getKey(), includeGlobal: (bool) config('vouchers.owner.include_global', false));
+            if (OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
+                OwnerWriteGuard::findOrFailForOwner(VoucherModel::class, $lockedVoucher->getKey(), includeGlobal: OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal);
             }
 
             $assignee = $this->resolveAssignee($lockedVoucher);

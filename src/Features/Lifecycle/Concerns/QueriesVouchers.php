@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\Lifecycle\Concerns;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use AIArmada\Vouchers\Concerns\NormalizesVoucherCodes;
 use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
@@ -54,7 +55,7 @@ trait QueriesVouchers
 
     protected function resolveOwner(): ?Model
     {
-        if (! config('vouchers.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
             return null;
         }
 
@@ -67,6 +68,6 @@ trait QueriesVouchers
     protected function shouldIncludeGlobal(): bool
     {
         return ! OwnerScopeOverride::suppressIncludeGlobal()
-            && (bool) config('vouchers.owner.include_global', false);
+            && OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal;
     }
 }
