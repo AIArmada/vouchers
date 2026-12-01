@@ -61,7 +61,6 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     {
         $this->voucher = $voucher;
 
-        // Convert voucher to cart condition format
         $value = $this->formatVoucherValue($voucher);
         $target = $targetDefinition ?? self::targetFor($voucher);
 
@@ -115,9 +114,6 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
             return $this->cartCondition;
         }
 
-        // Note: When registering dynamic conditions via registerDynamicCondition(),
-        // the rules are recreated by the VoucherRulesFactory using the factory key.
-        // We pass null here and let registerDynamicCondition handle the rules.
         $this->cartCondition = new CartCondition(
             name: $this->name,
             type: $this->type,
@@ -143,7 +139,6 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
      */
     public function validateVoucher(Cart $cart, ?CartItem $item = null): bool
     {
-        // Re-validate the voucher against current cart state
         $validationResult = Voucher::validate($this->voucher->code, $cart);
 
         return $validationResult->matchesTerms($this->voucher->toArray());
@@ -407,7 +402,7 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
             '-' => '-',
             '*' => '*',
             '/' => '/',
-            default => '+', // Default to addition if no operator
+            default => '+',
         };
     }
 
@@ -418,12 +413,10 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     {
         $value = (string) $this->value;
 
-        // Handle percentage
         if (str_ends_with($value, '%')) {
             return $this->parsePercentValue($value);
         }
 
-        // Handle operators
         if (in_array($value[0] ?? '', ['+', '-', '*', '/'])) {
             $numericValue = (float) mb_substr($value, 1);
         } else {
@@ -451,10 +444,9 @@ class VoucherCondition implements Arrayable, CartConditionConvertible
     private function formatVoucherValue(VoucherData $voucher): string
     {
         return match ($voucher->type) {
-            VoucherType::Percentage => '-' . ($voucher->value / 100) . '%', // Convert basis points to percentage (1000 = 10.00%)
-            VoucherType::Fixed => "-{$voucher->value}", // Value is already in cents
+            VoucherType::Percentage => '-' . ($voucher->value / 100) . '%',
+            VoucherType::Fixed => "-{$voucher->value}",
             VoucherType::FreeShipping => '+0',
-            // Compound types - value is calculated dynamically
             VoucherType::BuyXGetY, VoucherType::Tiered, VoucherType::Bundle, VoucherType::Cashback => '+0',
         };
     }

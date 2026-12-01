@@ -115,9 +115,6 @@ class StackingPolicy implements StackingPolicyInterface
     ): Collection {
         $accepted = $vouchers->take(0);
 
-        // Select a valid subset using the same rules used at application time.
-        // Auto-optimization prefers higher estimated savings; it is not an
-        // exhaustive combinatorial search.
         if ($this->autoOptimize) {
             $subtotal = $context->rawSubtotal;
             $vouchers = $vouchers->sortByDesc(

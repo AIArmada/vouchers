@@ -304,7 +304,7 @@ abstract class CompoundVoucherCondition implements Arrayable, CartConditionConve
      */
     protected function getConditionValue(): string
     {
-        return '+0'; // Will be calculated dynamically
+        return '+0';
     }
 
     /**

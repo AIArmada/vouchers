@@ -95,34 +95,26 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
         $discount = $this->getConfig('get.discount', '100%');
         $selectionStrategy = $this->getSelectionStrategy();
 
-        // Get all matching items
         $buyItems = $buyMatcher->filter($items);
         $getItems = $getMatcher->filter($items);
 
-        // Sort get items by selection strategy
         $sortedGetItems = $this->sortByStrategy($getItems, $selectionStrategy);
 
-        // Calculate total quantities
         $totalBuyQuantity = $buyItems->sum(fn (CartItem $item): int => $item->quantity);
         $totalGetQuantity = $sortedGetItems->sum(fn (CartItem $item): int => $item->quantity);
 
-        // Calculate how many full applications
-        // When buy and get items overlap (same items can satisfy both), use set-based calculation
         $setSize = $buyQuantity + $getQuantity;
         $buyItemIds = $buyItems->pluck('id')->toArray();
         $getItemIds = $sortedGetItems->pluck('id')->toArray();
         $overlapping = ! empty(array_intersect($buyItemIds, $getItemIds));
 
         if ($overlapping) {
-            // Items are shared between buy and get pools - use set-based calculation
-            // Each application consumes (buyQuantity + getQuantity) items from the shared pool
             $sharedQuantity = min($totalBuyQuantity, $totalGetQuantity);
             $applicationCount = min(
                 (int) floor($sharedQuantity / $setSize),
                 $maxApplications
             );
         } else {
-            // Items are separate - buy and get pools are independent
             $possibleByBuy = (int) floor($totalBuyQuantity / $buyQuantity);
             $possibleByGet = (int) floor($totalGetQuantity / $getQuantity);
             $applicationCount = min($possibleByBuy, $possibleByGet, $maxApplications);
@@ -132,7 +124,6 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
             return [];
         }
 
-        // Calculate discount per application
         $applications = [];
         $remainingGetQty = $getQuantity * $applicationCount;
         $currentDiscount = 0;
@@ -149,7 +140,6 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
             $remainingGetQty -= $itemQty;
         }
 
-        // Split discount evenly across applications for tracking
         $discountPerApplication = intdiv($currentDiscount, $applicationCount);
         $remainder = $currentDiscount % $applicationCount;
 
@@ -180,7 +170,6 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
     {
         $config = $this->getConfig('get.product_matcher', ['type' => 'same_as_buy']);
 
-        // Handle "same_as_buy" reference
         if (($config['type'] ?? '') === 'same_as_buy') {
             return $this->getBuyMatcher();
         }
@@ -228,13 +217,11 @@ class BOGOVoucherCondition extends CompoundVoucherCondition
             return $this->calculatePercentageAmount($price, $discount);
         }
 
-        // Fixed discount
         return min((int) $discount, $price);
     }
 
     protected function getConditionValue(): string
     {
-        // Dynamic calculation - will be handled by the cart
         return '-0';
     }
 }

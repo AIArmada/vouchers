@@ -476,13 +476,11 @@ class Voucher extends Model implements Auditable
         $enumType = $type instanceof VoucherType ? $type : VoucherType::tryFrom((string) $type);
 
         if ($enumType === VoucherType::Percentage) {
-            // Value is stored in basis points (e.g., 1000 = 10.00%, 1259 = 12.59%)
             $percentage = $value / 100;
 
             return mb_rtrim(mb_rtrim(number_format($percentage, 2), '0'), '.') . ' %';
         }
 
-        // Value is stored as cents
         $currency = (string) ($this->getAttribute('currency') ?? config('vouchers.default_currency', 'MYR'));
 
         return MoneyFormatter::formatMinor($value, $currency);
@@ -592,11 +590,11 @@ class Voucher extends Model implements Auditable
         $casts = [
             'type' => VoucherType::class,
             'status' => VoucherStatus::class,
-            'value' => 'integer', // Stored as cents or basis points
+            'value' => 'integer',
             'value_config' => 'array',
             'credit_delay_hours' => 'integer',
-            'min_cart_value' => 'integer', // Stored as cents
-            'max_discount' => 'integer', // Stored as cents
+            'min_cart_value' => 'integer',
+            'max_discount' => 'integer',
             'usage_limit' => 'integer',
             'usage_limit_per_user' => 'integer',
             'applied_count' => 'integer',

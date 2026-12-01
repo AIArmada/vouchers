@@ -23,7 +23,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('voucher_id')->constrained($voucherTable)->cascadeOnDelete();
             $table->string('idempotency_key', 64)->nullable();
-            $table->bigInteger('discount_amount'); // stored in cents
+            $table->bigInteger('discount_amount');
             $table->string('currency', 3);
             $table->string('channel')->nullable();
             $table->nullableUuidMorphs('redeemed_by');
@@ -34,14 +34,12 @@ return new class extends Migration
             $table->timestampTz('used_at');
 
             $table->unique(['voucher_id', 'idempotency_key'], 'voucher_usage_idempotency_unique');
-            // Note: nullableUuidMorphs('redeemed_by') already creates index on ['redeemed_by_type', 'redeemed_by_id']
-            $table->index('channel'); // For filtering by redemption channel
-            $table->index('used_at'); // For sorting by usage date
-            $table->index(['voucher_id', 'used_at']); // For voucher usage history
-            $table->index(['voucher_id', 'redeemed_by_type', 'redeemed_by_id'], 'voucher_usage_per_user_index'); // For per-user limit checks
+            $table->index('channel');
+            $table->index('used_at');
+            $table->index(['voucher_id', 'used_at']);
+            $table->index(['voucher_id', 'redeemed_by_type', 'redeemed_by_id'], 'voucher_usage_per_user_index');
         });
 
-        // Optional: create GIN index when using jsonb on PostgreSQL
         $jsonColumnType = commerce_json_column_type('vouchers', 'jsonb');
 
         if (

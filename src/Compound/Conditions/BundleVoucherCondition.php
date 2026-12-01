@@ -91,7 +91,6 @@ class BundleVoucherCondition extends CompoundVoucherCondition
             return 0;
         }
 
-        // Count available quantity for each required product
         $availableCounts = [];
         foreach ($required as $req) {
             $sku = mb_strtoupper($req['sku'] ?? '');
@@ -104,7 +103,7 @@ class BundleVoucherCondition extends CompoundVoucherCondition
             });
 
             if ($matchingItem === null) {
-                return 0; // Missing required product
+                return 0;
             }
 
             $availableQty = $matchingItem->quantity;
@@ -210,7 +209,6 @@ class BundleVoucherCondition extends CompoundVoucherCondition
             return $this->calculatePercentageAmount($bundleValue, $discount);
         }
 
-        // Fixed discount per bundle
         $amount = abs((int) str_replace(['-', '+'], '', $discount));
 
         return min($amount * $bundleCount, $bundleValue);
@@ -239,7 +237,6 @@ class BundleVoucherCondition extends CompoundVoucherCondition
     {
         $attributes = $item->attributes->toArray();
 
-        // Try to get from attributes
         $sku = $attributes['sku']
             ?? $attributes['product_sku']
             ?? $attributes['model_id']
@@ -249,13 +246,11 @@ class BundleVoucherCondition extends CompoundVoucherCondition
             return (string) $sku;
         }
 
-        // Try to get from associated model if it has an id
         $model = $item->getAssociatedModel();
         if (is_object($model) && property_exists($model, 'id')) {
             return (string) $model->id;
         }
 
-        // Fallback to cart item id
         return (string) $item->id;
     }
 

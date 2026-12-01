@@ -48,7 +48,6 @@ final class VoucherServiceProvider extends PackageServiceProvider
         $this->app->singleton(Services\VoucherDiscountCalculator::class);
         $this->app->singleton(VoucherRulesFactory::class, static fn () => new VoucherRulesFactory);
 
-        // Bind interface for checkout package integration
         $this->app->bind(VoucherServiceInterface::class, VoucherService::class);
         $this->app->bind(StackingPolicyInterface::class, static fn (): StackingPolicy => StackingPolicy::fromConfig(
             (array) config('vouchers.stacking', [])

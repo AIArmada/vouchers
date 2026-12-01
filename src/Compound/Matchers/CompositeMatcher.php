@@ -83,7 +83,6 @@ class CompositeMatcher extends AbstractProductMatcher
         }
 
         if ($this->requireAll) {
-            // AND logic: all matchers must match
             foreach ($this->matchers as $matcher) {
                 if (! $matcher->matches($item)) {
                     return false;
@@ -93,7 +92,6 @@ class CompositeMatcher extends AbstractProductMatcher
             return true;
         }
 
-        // OR logic: any matcher can match
         foreach ($this->matchers as $matcher) {
             if ($matcher->matches($item)) {
                 return true;

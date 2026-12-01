@@ -6,7 +6,4 @@ namespace AIArmada\Vouchers\Exceptions;
 
 use Exception;
 
-class VoucherException extends Exception
-{
-    //
-}
+class VoucherException extends Exception {}

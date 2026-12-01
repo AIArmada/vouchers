@@ -65,7 +65,6 @@ class SkuMatcher extends AbstractProductMatcher
      */
     private function getItemSku(CartItem $item): string
     {
-        // Try multiple possible SKU sources
         $attributes = $item->attributes->toArray();
 
         return (string) (

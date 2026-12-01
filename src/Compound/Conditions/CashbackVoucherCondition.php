@@ -28,7 +28,6 @@ class CashbackVoucherCondition extends CompoundVoucherCondition
 {
     public function calculateDiscount(Cart $cart): int
     {
-        // Cashback doesn't reduce cart total at checkout
         return 0;
     }
 
@@ -74,7 +73,6 @@ class CashbackVoucherCondition extends CompoundVoucherCondition
         };
 
         if ($rateType === 'percentage') {
-            // Rate is in basis points (500 = 5%)
             $percent = $rate / 100;
 
             return "{$percent}% cashback to {$destination}";
@@ -214,13 +212,11 @@ class CashbackVoucherCondition extends CompoundVoucherCondition
 
     protected function getConditionPhase(): ConditionPhase
     {
-        // Cashback doesn't affect cart totals directly
         return ConditionPhase::GRAND_TOTAL;
     }
 
     protected function getConditionValue(): string
     {
-        // No discount at checkout - just tracking
         return '+0';
     }
 

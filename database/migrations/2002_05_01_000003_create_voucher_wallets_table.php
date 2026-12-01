@@ -31,11 +31,8 @@ return new class extends Migration
             $table->{$jsonType}('metadata')->nullable();
             $table->timestampsTz();
 
-            // Indexes for common queries
-            // Note: nullableUuidMorphs('owner') already creates index on ['owner_type', 'owner_id']
-            // Note: nullableUuidMorphs('holder') already creates index on ['holder_type', 'holder_id']
-            $table->index('claimed_at'); // For sorting by claim date
-            $table->index('redeemed_at'); // For sorting by redemption date
+            $table->index('claimed_at');
+            $table->index('redeemed_at');
             $table->index(['voucher_id', 'claimed_at', 'redeemed_at'], 'voucher_wallets_available_idx');
             $table->unique(['owner_type', 'owner_id', 'voucher_id', 'holder_type', 'holder_id', 'active_owner_guard'], 'voucher_wallets_one_active_per_owner_holder');
             $table->unique(['voucher_id', 'holder_type', 'holder_id', 'active_global_guard'], 'voucher_wallets_one_active_per_global_holder');

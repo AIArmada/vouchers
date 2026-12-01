@@ -57,7 +57,6 @@ class CategoryMatcher extends AbstractProductMatcher
                 break;
             }
 
-            // Check if category is a child of any target category
             if ($this->includeChildren) {
                 foreach ($this->categories as $targetCategory) {
                     if (str_starts_with($normalizedCategory, $targetCategory . '/')) {
@@ -99,7 +98,6 @@ class CategoryMatcher extends AbstractProductMatcher
     {
         $attributes = $item->attributes->toArray();
 
-        // Try multiple possible category sources
         $categories = $attributes['categories'] ?? $attributes['category'] ?? [];
 
         if (is_string($categories)) {

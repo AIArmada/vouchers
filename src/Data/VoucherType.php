@@ -10,7 +10,6 @@ enum VoucherType: string
     case Fixed = 'fixed';
     case FreeShipping = 'free_shipping';
 
-    // Compound Types (require value_config)
     case BuyXGetY = 'buy_x_get_y';
     case Tiered = 'tiered';
     case Bundle = 'bundle';

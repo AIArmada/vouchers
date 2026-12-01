@@ -85,7 +85,6 @@ class TieredVoucherCondition extends CompoundVoucherCondition
         $baseValue = $this->getCalculationBaseValue($cart);
         $applyHighestOnly = (bool) $this->getConfig('apply_highest_only', true);
 
-        // Sort tiers by min_value descending to find highest applicable
         usort($tiers, fn (array $a, array $b): int => ($b['min_value'] ?? 0) <=> ($a['min_value'] ?? 0));
 
         foreach ($tiers as $tier) {
@@ -125,7 +124,6 @@ class TieredVoucherCondition extends CompoundVoucherCondition
         $tiers = $this->getTiers();
         $baseValue = $this->getCalculationBaseValue($cart);
 
-        // Sort tiers by min_value ascending
         usort($tiers, fn (array $a, array $b): int => ($a['min_value'] ?? 0) <=> ($b['min_value'] ?? 0));
 
         foreach ($tiers as $tier) {
@@ -186,7 +184,6 @@ class TieredVoucherCondition extends CompoundVoucherCondition
             return $this->calculatePercentageAmount($baseValue, $discount);
         }
 
-        // Fixed discount
         $amount = abs((int) str_replace(['-', '+'], '', $discount));
 
         return min($amount, $baseValue);
@@ -199,7 +196,6 @@ class TieredVoucherCondition extends CompoundVoucherCondition
 
     protected function getConditionValue(): string
     {
-        // Tiered discounts need to be calculated dynamically
         return '-0';
     }
 

@@ -26,19 +26,17 @@ return new class extends Migration
             $table->string('name');
             $table->text('description')->nullable();
 
-            $table->string('type'); // percentage, fixed, free_shipping
-            $table->bigInteger('value'); // For percentage: store as basis points (e.g., 10.50% = 1050). For fixed: store as cents
+            $table->string('type');
+            $table->bigInteger('value');
             $jsonType = commerce_json_column_type('vouchers', 'jsonb');
             $table->{$jsonType}('value_config')->nullable();
             $table->string('credit_destination', 50)->nullable();
             $table->integer('credit_delay_hours')->default(0);
             $table->string('currency', 3)->default('MYR');
 
-            // Constraints (in cents)
             $table->bigInteger('min_cart_value')->nullable();
             $table->bigInteger('max_discount')->nullable();
 
-            // Usage limits
             $table->integer('usage_limit')->nullable();
             $table->integer('usage_limit_per_user')->nullable();
             $table->unsignedBigInteger('applied_count')->default(0);
@@ -46,7 +44,7 @@ return new class extends Migration
 
             $table->timestampTz('starts_at')->nullable();
             $table->timestampTz('expires_at')->nullable();
-            $table->string('status')->default(Active::getMorphClass()); // active, paused, expired, depleted
+            $table->string('status')->default(Active::getMorphClass());
 
             $table->{$jsonType}('target_definition')->nullable();
             $table->{$jsonType}('metadata')->nullable();
@@ -60,10 +58,9 @@ return new class extends Migration
             $table->unique('auto_affiliate_id', 'vouchers_auto_affiliate_unique');
             $table->foreignUuid('affiliate_program_id')->nullable();
 
-            // Affiliate commission override
-            $table->string('affiliate_commission_type')->nullable(); // percentage, fixed, null = use default
-            $table->integer('affiliate_commission_value')->nullable(); // basis points or cents
-            $table->{$jsonType}('affiliate_upline_levels')->nullable(); // [{"level":1,"share":0.05}]
+            $table->string('affiliate_commission_type')->nullable();
+            $table->integer('affiliate_commission_value')->nullable();
+            $table->{$jsonType}('affiliate_upline_levels')->nullable();
 
             $table->timestampTz('paused_at')->nullable();
             $table->timestampTz('depleted_at')->nullable();
@@ -72,12 +69,10 @@ return new class extends Migration
             $table->timestampsTz();
 
             $table->index(['starts_at', 'expires_at']);
-            // Codes are unique per owner so tenants can reuse names like WELCOME10.
             $table->unique(['owner_type', 'owner_id', 'code'], 'vouchers_owner_code_unique');
-            // Note: nullableUuidMorphs('owner') already creates index on ['owner_type', 'owner_id']
             $table->index('code');
-            $table->index('type'); // For filtering by voucher type
-            $table->index('expires_at'); // For expiration checks
+            $table->index('type');
+            $table->index('expires_at');
             $table->index(['status', 'starts_at', 'expires_at'], 'vouchers_active_lookup_idx');
             $table->unique('global_code_key', 'vouchers_global_code_unique');
             $table->index('currency');
@@ -90,7 +85,6 @@ return new class extends Migration
             $table->index('last_activated_at');
         });
 
-        // Optional: create GIN indexes when using jsonb on PostgreSQL
         $jsonColumnType = commerce_json_column_type('vouchers', 'jsonb');
 
         if (

@@ -56,7 +56,6 @@ final class VoucherValidator implements VoucherValidation
 
         $voucher = VoucherData::fromArray($snapshot);
 
-        // Check minimum cart value
         if (config('vouchers.validation.check_min_cart_value', true) && $voucher->minCartValue) {
             $cartTotal = $this->getCartTotal($cart);
 
@@ -76,7 +75,6 @@ final class VoucherValidator implements VoucherValidation
             }
         }
 
-        // Check targeting rules
         if (config('vouchers.validation.check_targeting', true)) {
             $targetingResult = $this->validateTargeting($voucher, $cart);
             if (! $targetingResult->isValid) {
@@ -96,7 +94,6 @@ final class VoucherValidator implements VoucherValidation
 
     protected function getCartTotal(mixed $cart): int
     {
-        // Handle different cart types
         if (is_object($cart) && method_exists($cart, 'getRawSubtotalWithoutConditions')) {
             /** @var int $subtotal */
             $subtotal = $cart->getRawSubtotalWithoutConditions();
@@ -111,9 +108,6 @@ final class VoucherValidator implements VoucherValidation
             return (int) $total;
         }
 
-        // Unknown cart shapes fail closed: a zero total can never satisfy a
-        // minimum cart value requirement. Log at debug level so new caller
-        // shapes are visible without failing validation outright.
         Log::debug('Voucher cart total fell back to zero for an unknown cart shape', [
             'shape' => is_object($cart) ? $cart::class : get_debug_type($cart),
         ]);
@@ -132,8 +126,6 @@ final class VoucherValidator implements VoucherValidation
             return VoucherValidationResult::valid();
         }
 
-        // Fail closed: non-custom mode with an empty rules array means the targeting
-        // definition was provided but is invalid — do not grant eligibility.
         if (isset($targetingData['__empty_rules'])) {
             return VoucherValidationResult::invalid(
                 'You do not meet the eligibility requirements for this voucher.',
@@ -141,10 +133,6 @@ final class VoucherValidator implements VoucherValidation
             );
         }
 
-        // Fail closed: targeting rules exist but the context carries no line
-        // items to evaluate them against (array snapshot without a live
-        // cart). Granting eligibility blindly would let product-restricted
-        // vouchers apply to ineligible orders.
         if (! $cart instanceof Cart) {
             return VoucherValidationResult::invalid(
                 'You do not meet the eligibility requirements for this voucher.',
@@ -177,9 +165,6 @@ final class VoucherValidator implements VoucherValidation
             return null;
         }
 
-        // Stored data may contain a cart-condition target (scope, phase, application)
-        // rather than targeting/eligibility rules (mode, rules, expression). When no
-        // targeting-specific keys exist, only known cart-condition targets bypass eligibility.
         $hasTargeting = array_key_exists('targeting', $targetDefinition);
         $targeting = $hasTargeting ? $targetDefinition['targeting'] : null;
 
@@ -230,9 +215,6 @@ final class VoucherValidator implements VoucherValidation
         }
 
         if (empty($rules) && $expression === null) {
-            // Any mode with no rules and no expression is a degenerate/misconfigured
-            // targeting definition. Fail closed (sentinel) for ALL modes — including Custom —
-            // rather than silently granting eligibility.
             return $this->invalidTargetingDefinition($mode);
         }
 

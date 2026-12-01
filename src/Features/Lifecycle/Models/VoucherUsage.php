@@ -126,7 +126,6 @@ final class VoucherUsage extends Model implements Auditable
                     return 'N/A';
                 }
 
-                // Prefer email when available, regardless of morph alias/class naming.
                 $email = $this->getLoadedStringAttribute($redeemedBy, 'email');
 
                 if ($email !== null) {
@@ -185,7 +184,7 @@ final class VoucherUsage extends Model implements Auditable
     protected function casts(): array
     {
         return [
-            'discount_amount' => 'integer', // Stored as cents
+            'discount_amount' => 'integer',
             'metadata' => 'array',
             'target_definition' => 'array',
             'used_at' => 'immutable_datetime',

@@ -23,7 +23,6 @@ final class ReadVoucherEligibility implements VoucherEligibility
     {
         $code = $this->normalizeCode($code);
 
-        // Find voucher
         $voucher = $this->voucherQuery(withUsageCount: (bool) config('vouchers.validation.check_global_limit', true))
             ->where('code', $code)
             ->first();
@@ -37,8 +36,6 @@ final class ReadVoucherEligibility implements VoucherEligibility
             return VoucherValidationResult::invalid('Voucher currency does not match the cart currency.');
         }
 
-        // Recipient-bound vouchers refuse every other account. Unmarked
-        // vouchers skip this check entirely.
         try {
             $assignee = $this->resolveAssignee($voucher);
         } catch (InvalidVoucherException $exception) {
@@ -52,7 +49,6 @@ final class ReadVoucherEligibility implements VoucherEligibility
             }
         }
 
-        // Check start date (before status check, as time-based validations are more specific)
         if (! $voucher->hasStarted()) {
             return VoucherValidationResult::invalid(
                 'Voucher is not yet available.',
@@ -60,7 +56,6 @@ final class ReadVoucherEligibility implements VoucherEligibility
             );
         }
 
-        // Check expiry (before status check, as time-based validations are more specific)
         if ($voucher->isExpired()) {
             return VoucherValidationResult::invalid(
                 'Voucher has expired.',
@@ -68,7 +63,6 @@ final class ReadVoucherEligibility implements VoucherEligibility
             );
         }
 
-        // Check status (after time-based checks)
         if (! $voucher->isActive()) {
             if ($voucher->status instanceof Paused) {
                 return VoucherValidationResult::invalid('Voucher is paused.');
@@ -85,15 +79,12 @@ final class ReadVoucherEligibility implements VoucherEligibility
             return VoucherValidationResult::invalid('Voucher is not active.');
         }
 
-        // Check global usage limit
         if (config('vouchers.validation.check_global_limit', true)) {
             if (! $voucher->hasUsageLimitRemaining()) {
                 return VoucherValidationResult::invalid('Voucher usage limit has been reached.');
             }
         }
 
-        // Check per-user usage limit. Redemption requires an identified customer,
-        // so validation must not approve a customer-limited voucher for a guest.
         if ($voucher->usage_limit_per_user !== null) {
             if ($voucher->usage_limit_per_user === 0) {
                 return VoucherValidationResult::invalid('Voucher usage limit has been reached.');

@@ -92,7 +92,6 @@ final class RedeemVoucher implements VoucherRedemption
             ? new RecordReference((string) $order->customer_type, (string) $order->customer_id)
             : null;
 
-        // Calculate the discount amount based on voucher type
         $discount = $discountAmount ?? match ($voucherType) {
             VoucherType::Percentage => $this->percentageRedeemDiscount($voucher, $order),
             VoucherType::Fixed => (int) ($voucher->value ?? 0),
