@@ -16,6 +16,7 @@ use AIArmada\Vouchers\Features\Lifecycle\States\Depleted;
 use AIArmada\Vouchers\Features\Lifecycle\States\Expired;
 use Carbon\CarbonImmutable;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 final class ExpireVoucher implements VoucherExpiry
 {
@@ -47,6 +48,10 @@ final class ExpireVoucher implements VoucherExpiry
             }
 
             $voucher->status->transitionTo(Expired::class);
+
+            if ($voucher->getRawOriginal('status') !== Expired::getMorphClass()) {
+                throw new RuntimeException('Voucher status transition was cancelled.');
+            }
 
             $snapshot = VoucherSnapshot::fromModel($voucher);
 

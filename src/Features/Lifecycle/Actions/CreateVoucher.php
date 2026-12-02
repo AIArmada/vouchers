@@ -19,6 +19,7 @@ use AIArmada\Vouchers\Support\VoucherCodeGenerator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use LogicException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 /**
  * Create a new voucher.
@@ -96,7 +97,11 @@ final class CreateVoucher implements VoucherCreator
                         $createData['owner_id'] = $data['owner_id'];
                     }
 
-                    $voucher = VoucherModel::create($createData);
+                    $voucher = new VoucherModel($createData);
+
+                    if (! $voucher->save()) {
+                        throw new RuntimeException('Voucher creation was cancelled.');
+                    }
 
                     $snapshot = VoucherSnapshot::fromModel($voucher);
 

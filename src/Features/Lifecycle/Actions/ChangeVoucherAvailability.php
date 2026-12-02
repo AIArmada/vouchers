@@ -11,6 +11,7 @@ use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
 use AIArmada\Vouchers\Features\Lifecycle\States\Active;
 use AIArmada\Vouchers\Features\Lifecycle\States\Paused;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 final readonly class ChangeVoucherAvailability implements VoucherAvailability
 {
@@ -28,6 +29,10 @@ final readonly class ChangeVoucherAvailability implements VoucherAvailability
             }
 
             $locked->status->transitionTo($target);
+
+            if ($locked->getRawOriginal('status') !== $target::getMorphClass()) {
+                throw new RuntimeException('Voucher status transition was cancelled.');
+            }
         });
     }
 }

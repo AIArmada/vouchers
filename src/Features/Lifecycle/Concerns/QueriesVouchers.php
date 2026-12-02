@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Vouchers\Features\Lifecycle\Concerns;
 
+use AIArmada\CommerceSupport\Support\IdentifierExpression;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
@@ -37,7 +38,8 @@ trait QueriesVouchers
         }
 
         if ($owner !== null && $includeGlobal) {
-            $query->orderByRaw('CASE WHEN owner_id IS NULL THEN 1 ELSE 0 END');
+            $column = OwnerScopeConfigFactory::forModelClass(Voucher::class)->ownerIdColumn;
+            $query->orderBy(new IdentifierExpression('CASE WHEN %s IS NULL THEN 1 ELSE 0 END', [$query->getModel()->qualifyColumn($column)]));
         }
 
         return $query;
@@ -55,11 +57,13 @@ trait QueriesVouchers
 
     protected function resolveOwner(): ?Model
     {
-        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
+        $config = OwnerScopeConfigFactory::forModelClass(Voucher::class);
+
+        if (! $config->enabled) {
             return null;
         }
 
-        $owner = OwnerContext::resolveConfigured(Voucher::ownerScopeConfig());
+        $owner = OwnerContext::resolveConfigured($config);
         OwnerContext::assertResolvedOrExplicitGlobal($owner);
 
         return $owner;
@@ -67,7 +71,8 @@ trait QueriesVouchers
 
     protected function shouldIncludeGlobal(): bool
     {
-        return ! OwnerScopeOverride::suppressIncludeGlobal()
-            && OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal;
+        $config = OwnerScopeConfigFactory::forModelClass(Voucher::class);
+
+        return $config->enabled && $config->includeGlobal && ! OwnerScopeOverride::suppressIncludeGlobal();
     }
 }

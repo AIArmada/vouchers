@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use LogicException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 /**
  * Add a voucher to the owner's wallet.
@@ -65,6 +66,10 @@ final class AddVoucherToWallet implements WalletClaim
                     'claimed_at' => CarbonImmutable::now(),
                     'metadata' => $metadata,
                 ]));
+
+                if (! $wallet->exists) {
+                    throw new RuntimeException('Voucher wallet claim was cancelled.');
+                }
 
                 return $this->snapshot($wallet, $holder, true);
             } catch (QueryException $exception) {

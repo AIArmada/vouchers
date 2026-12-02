@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Data\RecordReference;
-use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
-use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Vouchers\Data\VoucherUsageData;
 use AIArmada\Vouchers\Events\VoucherUsageRecorded;
 use AIArmada\Vouchers\Exceptions\InvalidVoucherException;
@@ -27,6 +25,7 @@ use Akaunting\Money\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 /**
  * Record usage of a voucher.
@@ -62,9 +61,6 @@ final class RecordVoucherUsage implements VoucherUsageRecorder
 
             if (! $lockedVoucher) {
                 throw new VoucherNotFoundException("Voucher with code '{$code}' not found.");
-            }
-            if (OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
-                OwnerWriteGuard::findOrFailForOwner(VoucherModel::class, $lockedVoucher->getKey(), includeGlobal: OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal);
             }
 
             $assignee = $this->resolveAssignee($lockedVoucher);
@@ -177,6 +173,10 @@ final class RecordVoucherUsage implements VoucherUsageRecorder
                     $usageAttributes,
                 );
 
+            if (! $usage->exists) {
+                throw new RuntimeException('Voucher usage recording was cancelled.');
+            }
+
             if (! $usage->wasRecentlyCreated) {
                 return VoucherUsageSnapshot::fromModel($usage);
             }
@@ -184,6 +184,10 @@ final class RecordVoucherUsage implements VoucherUsageRecorder
                 $newUsageCount = $currentUses + 1;
                 if ($newUsageCount >= $lockedVoucher->usage_limit) {
                     $lockedVoucher->status->transitionTo(Depleted::class);
+
+                    if ($lockedVoucher->getRawOriginal('status') !== Depleted::getMorphClass()) {
+                        throw new RuntimeException('Voucher status transition was cancelled.');
+                    }
                 }
             }
 

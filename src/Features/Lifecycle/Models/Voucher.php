@@ -190,11 +190,13 @@ class Voucher extends Model implements Auditable
      */
     public function scopeForOwner(Builder $query, Model | string | null $owner = OwnerContext::CURRENT, bool $includeGlobal = false): Builder
     {
-        if (! OwnerScopeConfigFactory::fromConfig('vouchers.owner')->enabled) {
+        $config = OwnerScopeConfigFactory::forModelClass(static::class);
+
+        if (! $config->enabled) {
             return $query;
         }
 
-        $includeGlobal = $includeGlobal && OwnerScopeConfigFactory::fromConfig('vouchers.owner')->includeGlobal;
+        $includeGlobal = $includeGlobal && $config->includeGlobal;
 
         return $this->baseScopeForOwner($query, $owner, $includeGlobal);
     }
@@ -379,10 +381,6 @@ class Voucher extends Model implements Auditable
             return is_numeric($usagesCount) ? (int) $usagesCount : 0;
         }
 
-        if ($this->relationLoaded('usages')) {
-            return $this->usages->count();
-        }
-
         return $this->usages()->count();
     }
 
@@ -437,27 +435,23 @@ class Voucher extends Model implements Auditable
     {
         $owner = $this->owner;
 
-        if (! $owner) {
+        if (! $owner instanceof Model) {
             return null;
         }
 
-        if (method_exists($owner, 'getAttribute')) {
-            /** @var string|null $name */
-            $name = $owner->getAttribute('name');
-            /** @var string|null $displayName */
-            $displayName = $owner->hasAttribute('display_name') ? $owner->getAttribute('display_name') : null;
-            /** @var string|null $email */
-            $email = $owner->getAttribute('email');
-            /** @var int|string $key */
-            $key = $owner->getKey();
+        foreach (['name', 'display_name', 'email'] as $attribute) {
+            if (! $owner->hasAttribute($attribute)) {
+                continue;
+            }
 
-            return $name ?? $displayName ?? $email ?? class_basename($owner) . ':' . (string) $key;
+            $label = $owner->getAttribute($attribute);
+
+            if (is_string($label)) {
+                return $label;
+            }
         }
 
-        /** @var int|string $key */
-        $key = $owner->getKey();
-
-        return class_basename($owner) . ':' . (string) $key;
+        return class_basename($owner) . ':' . (string) $owner->getKey();
     }
 
     public function getRemainingUsesAttribute(): ?int

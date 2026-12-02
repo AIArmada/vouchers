@@ -16,6 +16,7 @@ use AIArmada\Vouchers\Features\Lifecycle\Support\VoucherAffiliateOwnershipGuard;
 use AIArmada\Vouchers\Features\Lifecycle\Support\VoucherInputValidator;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use RuntimeException;
 
 final class UpdateVoucher implements VoucherUpdater
 {
@@ -58,7 +59,9 @@ final class UpdateVoucher implements VoucherUpdater
                 throw ValidationException::withMessages(['status' => 'Invalid voucher status.']);
             }
 
-            $locked->update($data);
+            if (! $locked->update($data)) {
+                throw new RuntimeException('Voucher update was cancelled.');
+            }
 
             if ($status instanceof VoucherStatus || is_string($status)) {
                 $normalized = VoucherStatus::normalize($status);
@@ -70,6 +73,10 @@ final class UpdateVoucher implements VoucherUpdater
 
                 if ($normalized !== $locked->status->getValue()) {
                     $locked->status->transitionTo($target::class);
+
+                    if ($locked->getRawOriginal('status') !== $normalized) {
+                        throw new RuntimeException('Voucher status transition was cancelled.');
+                    }
                 }
             }
 

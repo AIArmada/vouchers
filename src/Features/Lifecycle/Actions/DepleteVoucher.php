@@ -11,6 +11,7 @@ use AIArmada\Vouchers\Features\Lifecycle\Models\Voucher;
 use AIArmada\Vouchers\Features\Lifecycle\States\Active;
 use AIArmada\Vouchers\Features\Lifecycle\States\Depleted;
 use AIArmada\Vouchers\Features\Lifecycle\States\Paused;
+use RuntimeException;
 
 final readonly class DepleteVoucher implements VoucherDepletion
 {
@@ -27,6 +28,10 @@ final readonly class DepleteVoucher implements VoucherDepletion
             }
 
             $locked->status->transitionTo(Depleted::class);
+
+            if ($locked->getRawOriginal('status') !== Depleted::getMorphClass()) {
+                throw new RuntimeException('Voucher status transition was cancelled.');
+            }
         });
     }
 }
