@@ -16,14 +16,10 @@ Configuration lives in `config/vouchers.php`.
         'voucher_usage' => 'voucher_usage',
         'voucher_wallets' => 'voucher_wallets',
     ],
-    'json_column_type' => env('VOUCHERS_JSON_COLUMN_TYPE', 'jsonb'),
 ],
 ```
 
-Use `VOUCHERS_TABLE_PREFIX` when you need a package-specific prefix. Migrations resolve
-the JSON column type through `commerce_json_column_type('vouchers', 'jsonb')`, which
-prefers `VOUCHERS_JSON_COLUMN_TYPE`, then the shared `COMMERCE_JSON_COLUMN_TYPE`, then this
-config value.
+Use `VOUCHERS_TABLE_PREFIX` when you need a package-specific prefix. All database JSON columns use PostgreSQL JSONB.
 
 ## Defaults
 
@@ -64,7 +60,6 @@ config value.
 `stacking.mode` is the main operator-facing switch. The package also ships default guardrails for count, max discount percentage, and per-type restrictions.
 
 `StackingPolicy::fromConfig()` is the sole policy construction path. The effective shipped default is sequential application, one voucher per cart, a 50% combined-discount cap, and automatic replacement enabled; removed convenience factories must not be used to bypass this configuration.
-
 
 
 ### Default Registered Rules

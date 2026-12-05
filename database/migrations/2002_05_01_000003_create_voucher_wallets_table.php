@@ -18,8 +18,6 @@ return new class extends Migration
         $voucherTable = $tables['vouchers'] ?? $prefix . 'vouchers';
 
         Schema::create($tableName, function (Blueprint $table) use ($voucherTable): void {
-            $jsonType = commerce_json_column_type('vouchers', 'jsonb');
-
             $table->uuid('id')->primary();
             $table->foreignUuid('voucher_id')->constrained($voucherTable)->cascadeOnDelete();
             $table->nullableUuidMorphs('owner');
@@ -28,7 +26,7 @@ return new class extends Migration
             $table->timestampTz('redeemed_at')->nullable();
             $table->unsignedTinyInteger('active_owner_guard')->nullable()->storedAs('CASE WHEN redeemed_at IS NULL AND owner_type IS NOT NULL AND owner_id IS NOT NULL THEN 1 ELSE NULL END');
             $table->unsignedTinyInteger('active_global_guard')->nullable()->storedAs('CASE WHEN redeemed_at IS NULL AND owner_type IS NULL AND owner_id IS NULL THEN 1 ELSE NULL END');
-            $table->{$jsonType}('metadata')->nullable();
+            $table->jsonb('metadata')->nullable();
             $table->timestampsTz();
 
             $table->index('claimed_at');

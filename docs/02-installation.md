@@ -45,19 +45,12 @@ This creates the following tables:
 | `voucher_usage` | Tracks each voucher redemption |
 | `voucher_wallets` | User wallet entries for saved vouchers |
 
-Global voucher codes and unredeemed wallet entries are protected by generated unique keys, so PostgreSQL, SQLite, MySQL, and MariaDB all reject duplicates under concurrent writes. Owned voucher codes remain unique within each `(owner_type, owner_id)` tuple.
+Global voucher codes and unredeemed wallet entries are protected by generated unique keys, so PostgreSQL rejects duplicates under concurrent writes. Owned voucher codes remain unique within each `(owner_type, owner_id)` tuple.
 
-## JSON Column Type (PostgreSQL)
+## JSONB columns
 
-For PostgreSQL users who want JSONB columns with GIN indexes, set the environment variable **before** running migrations:
+All database JSON columns use PostgreSQL JSONB. GIN indexes are declared in the owning migrations.
 
-```env
-# Global setting for all commerce packages
-COMMERCE_JSON_COLUMN_TYPE=jsonb
-
-# Or package-specific override
-VOUCHERS_JSON_COLUMN_TYPE=jsonb
-```
 
 ## Environment Variables
 
@@ -67,7 +60,6 @@ config is a literal default and is changed in `config/vouchers.php` instead.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `VOUCHERS_TABLE_PREFIX` | `COMMERCE_TABLE_PREFIX` or `''` | Prefix for the three voucher tables |
-| `VOUCHERS_JSON_COLUMN_TYPE` | `jsonb` | JSON column type for voucher JSON columns |
 | `VOUCHERS_CODE_PREFIX` | `''` | Prefix for auto-generated voucher codes |
 | `VOUCHERS_CODE_LENGTH` | `8` | Random length of auto-generated codes |
 | `VOUCHERS_STACKING_MODE` | `sequential` | Stacking strategy |
@@ -80,7 +72,6 @@ Global commerce variables that also apply:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMMERCE_TABLE_PREFIX` | `''` | Fallback table prefix when `VOUCHERS_TABLE_PREFIX` is unset |
-| `COMMERCE_JSON_COLUMN_TYPE` | unset | Overrides the JSON column type for every commerce package |
 | `COMMERCE_OWNER_RESOLVER` | `AIArmada\CommerceSupport\Support\NullOwnerResolver` | Owner resolver used when owner mode is enabled |
 
 ## Verification

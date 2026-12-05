@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use AIArmada\CommerceSupport\Support\ConnectionDriver;
 use AIArmada\Vouchers\Features\Lifecycle\States\Active;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -28,8 +27,7 @@ return new class extends Migration
 
             $table->string('type');
             $table->bigInteger('value');
-            $jsonType = commerce_json_column_type('vouchers', 'jsonb');
-            $table->{$jsonType}('value_config')->nullable();
+            $table->jsonb('value_config')->nullable();
             $table->string('credit_destination', 50)->nullable();
             $table->integer('credit_delay_hours')->default(0);
             $table->string('currency', 3)->default('MYR');
@@ -46,10 +44,10 @@ return new class extends Migration
             $table->timestampTz('expires_at')->nullable();
             $table->string('status')->default(Active::getMorphClass());
 
-            $table->{$jsonType}('target_definition')->nullable();
-            $table->{$jsonType}('metadata')->nullable();
-            $table->{$jsonType}('stacking_rules')->nullable();
-            $table->{$jsonType}('exclusion_groups')->nullable();
+            $table->jsonb('target_definition')->nullable();
+            $table->jsonb('metadata')->nullable();
+            $table->jsonb('stacking_rules')->nullable();
+            $table->jsonb('exclusion_groups')->nullable();
             $table->integer('stacking_priority')->default(100);
             $table->foreignUuid('promotion_id')->nullable();
             $table->foreignUuid('affiliate_id')->nullable();
@@ -60,7 +58,7 @@ return new class extends Migration
 
             $table->string('affiliate_commission_type')->nullable();
             $table->integer('affiliate_commission_value')->nullable();
-            $table->{$jsonType}('affiliate_upline_levels')->nullable();
+            $table->jsonb('affiliate_upline_levels')->nullable();
 
             $table->timestampTz('paused_at')->nullable();
             $table->timestampTz('depleted_at')->nullable();
@@ -85,16 +83,9 @@ return new class extends Migration
             $table->index('last_activated_at');
         });
 
-        $jsonColumnType = commerce_json_column_type('vouchers', 'jsonb');
-
-        if (
-            $jsonColumnType === 'jsonb'
-            && ConnectionDriver::name(Schema::getConnection()) === 'pgsql'
-        ) {
-            DB::statement("CREATE INDEX vouchers_metadata_gin_index ON \"{$tableName}\" USING GIN (\"metadata\")");
-            DB::statement("CREATE INDEX vouchers_target_definition_gin_index ON \"{$tableName}\" USING GIN (\"target_definition\")");
-            DB::statement("CREATE INDEX vouchers_stacking_rules_gin_index ON \"{$tableName}\" USING GIN (\"stacking_rules\")");
-            DB::statement("CREATE INDEX vouchers_exclusion_groups_gin_index ON \"{$tableName}\" USING GIN (\"exclusion_groups\")");
-        }
+        DB::statement("CREATE INDEX vouchers_metadata_gin_index ON \"{$tableName}\" USING GIN (\"metadata\")");
+        DB::statement("CREATE INDEX vouchers_target_definition_gin_index ON \"{$tableName}\" USING GIN (\"target_definition\")");
+        DB::statement("CREATE INDEX vouchers_stacking_rules_gin_index ON \"{$tableName}\" USING GIN (\"stacking_rules\")");
+        DB::statement("CREATE INDEX vouchers_exclusion_groups_gin_index ON \"{$tableName}\" USING GIN (\"exclusion_groups\")");
     }
 };
