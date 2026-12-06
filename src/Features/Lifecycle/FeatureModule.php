@@ -26,6 +26,7 @@ use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherEligibility;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherExpiry;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherLookupInvalidation;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherRedemption;
+use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherReferenceLock;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherRevocation;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherUpdater;
 use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherUsageHistory;
@@ -35,6 +36,7 @@ use AIArmada\Vouchers\Features\Lifecycle\EntryPoints\AffiliateIntegrationRegistr
 use AIArmada\Vouchers\Features\Lifecycle\EntryPoints\Listeners\IncrementVoucherAppliedCount;
 use AIArmada\Vouchers\Features\Lifecycle\Extensions\VoucherAffiliateRemovalGuard;
 use AIArmada\Vouchers\Features\Lifecycle\Persistence\VoucherLookupCache;
+use AIArmada\Vouchers\Features\Lifecycle\Persistence\VoucherReferenceGuard;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherCatalog;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherEligibility;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherUsageHistory;
@@ -53,6 +55,7 @@ final class FeatureModule implements FeatureModuleContract
         $app->singleton(AffiliateIntegrationRegistrar::class);
         $app->singleton(VoucherLookupCache::class);
         $app->bind(VoucherLookupInvalidation::class, VoucherLookupCache::class);
+        $app->bind(VoucherReferenceLock::class, VoucherReferenceGuard::class);
         $app->singleton(VoucherCatalog::class, ReadVoucherCatalog::class);
         $app->bind(VoucherEligibility::class, ReadVoucherEligibility::class);
         $app->bind(VoucherUsageHistory::class, ReadVoucherUsageHistory::class);

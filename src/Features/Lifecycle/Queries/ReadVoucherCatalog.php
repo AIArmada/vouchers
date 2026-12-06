@@ -58,7 +58,7 @@ final class ReadVoucherCatalog implements VoucherCatalog
     {
         $voucher = $this->voucherIdentityQuery($code, $voucherId)
             ->where('code', $this->normalizeCode($code))
-            ->lockForUpdate()
+            ->sharedLock()
             ->first();
 
         if ($voucher === null) {

@@ -6,12 +6,24 @@ namespace AIArmada\Vouchers\Features\Wallet\Actions;
 
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
+use AIArmada\Vouchers\Features\Lifecycle\Api\VoucherReferenceLock;
+use AIArmada\Vouchers\Features\Wallet\Api\DeletedVoucherWalletCleanup;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletEntryDeletion;
 use AIArmada\Vouchers\Features\Wallet\Models\VoucherWallet;
 use RuntimeException;
 
-final readonly class DeleteWalletEntry implements WalletEntryDeletion
+final readonly class DeleteWalletEntry implements DeletedVoucherWalletCleanup, WalletEntryDeletion
 {
+    public function purgeDeletedVoucher(string $voucherId, string $connectionName): void
+    {
+        app(VoucherReferenceLock::class)->assertAbsent($voucherId, $connectionName);
+
+        $wallet = (new VoucherWallet)->setConnection($connectionName);
+        $wallet->getConnection()->table($wallet->getTable())
+            ->where('voucher_id', $voucherId)
+            ->delete();
+    }
+
     public function handle(string $walletId): bool
     {
         return (new VoucherWallet)->getConnection()->transaction(fn (): bool => $this->deleteLocked($walletId));

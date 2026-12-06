@@ -15,11 +15,9 @@ return new class extends Migration
         $prefix = (string) config('vouchers.database.table_prefix', '');
         $tableName = $tables['voucher_wallets'] ?? $prefix . 'voucher_wallets';
 
-        $voucherTable = $tables['vouchers'] ?? $prefix . 'vouchers';
-
-        Schema::create($tableName, function (Blueprint $table) use ($voucherTable): void {
+        Schema::create($tableName, function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->foreignUuid('voucher_id')->constrained($voucherTable)->cascadeOnDelete();
+            $table->uuid('voucher_id');
             $table->nullableUuidMorphs('owner');
             $table->nullableUuidMorphs('holder');
             $table->timestampTz('claimed_at')->nullable();
