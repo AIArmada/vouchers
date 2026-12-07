@@ -18,7 +18,7 @@ A voucher and coupon system for Laravel built on the [AIArmada Cart](../cart) pa
 
 ## Requirements
 
-- PHP 8.5+
+- PHP 8.6+
 - Laravel 13+
 - **AIArmada Cart** (required dependency)
 
