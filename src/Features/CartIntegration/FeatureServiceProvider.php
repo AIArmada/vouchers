@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace AIArmada\Vouchers\Features\CartIntegration;
 
 use AIArmada\Cart\Conditions\ConditionProviderRegistry;
-use AIArmada\Cart\Runtime\ConditionProviderInterface;
 use AIArmada\Vouchers\Features\CartIntegration\Actions\ApplyVoucherToCart;
 use AIArmada\Vouchers\Features\CartIntegration\Actions\ManageVoucherReservations;
 use AIArmada\Vouchers\Features\CartIntegration\Actions\RemoveVoucherFromCart;
@@ -18,16 +17,15 @@ use AIArmada\Vouchers\Features\CartIntegration\EntryPoints\Listeners\ValidateVou
 use AIArmada\Vouchers\Features\CartIntegration\Extensions\VoucherConditionProvider;
 use AIArmada\Vouchers\Features\CartIntegration\Queries\ReadCartVoucherConditions;
 use AIArmada\Vouchers\Features\CartIntegration\Queries\VoucherValidator;
-use AIArmada\Vouchers\Platform\ExtensionRegistry;
-use AIArmada\Vouchers\Platform\FeatureModule as FeatureModuleContract;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Contracts\Foundation\Application;
-use RuntimeException;
+use Illuminate\Support\ServiceProvider;
 
-final class FeatureModule implements FeatureModuleContract
+final class FeatureServiceProvider extends ServiceProvider
 {
-    public function register(Application $app): void
+    public function register(): void
     {
+        $app = $this->app;
+
         $app->singleton(VoucherValidation::class, VoucherValidator::class);
         $app->singleton(VoucherConditionProvider::class);
         $app->bind(VoucherReservations::class, ManageVoucherReservations::class);
@@ -36,18 +34,12 @@ final class FeatureModule implements FeatureModuleContract
         $app->bind(CartVoucherRemoval::class, RemoveVoucherFromCart::class);
     }
 
-    public function boot(Application $app): void
+    public function boot(): void
     {
+        $app = $this->app;
+
         if (class_exists(ConditionProviderRegistry::class)) {
-            $registry = $app->make(ConditionProviderRegistry::class);
-
-            foreach ($app->make(ExtensionRegistry::class)->classesFor('cart.conditions') as $provider) {
-                if (! is_a($provider, ConditionProviderInterface::class, true)) {
-                    throw new RuntimeException("Cart condition extension {$provider} must implement " . ConditionProviderInterface::class);
-                }
-
-                $registry->register($provider);
-            }
+            $app->make(ConditionProviderRegistry::class)->register(VoucherConditionProvider::class);
         }
 
         $event = 'AIArmada\\Checkout\\Events\\CheckoutStarted';

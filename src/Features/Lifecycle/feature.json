@@ -1,27 +1,12 @@
 {
-  "schema": 1,
-  "name": "Lifecycle",
-  "owns": {
-    "table:vouchers": [
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\RecordVoucherApplication",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\RecordVoucherUsage",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\CreateVoucher",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\UpdateVoucher",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\ExpireVoucher",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\ChangeVoucherAvailability",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\IssueAffiliateVoucher",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\DepleteVoucher",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Persistence\\VoucherDeletionModel",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\DeleteVoucher"
+    "schema": 1,
+    "name": "Lifecycle",
+    "owns": [
+        "table:vouchers",
+        "table:voucher_usage",
+        "store:voucher-lookups"
     ],
-    "table:voucher_usage": [
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Actions\\RecordVoucherUsage",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Persistence\\VoucherDeletionModel",
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Persistence\\VoucherUsagePersistenceModel"
-    ],
-    "store:voucher-lookups": [
-      "AIArmada\\Vouchers\\Features\\Lifecycle\\Persistence\\VoucherLookupCache"
+    "exports": [
+        "FeatureServiceProvider.php"
     ]
-  },
-  "extensions": {}
 }

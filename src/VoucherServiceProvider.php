@@ -13,23 +13,16 @@ use AIArmada\Vouchers\Facades\Voucher;
 use AIArmada\Vouchers\Features\CartIntegration\Api\VoucherValidation;
 use AIArmada\Vouchers\Features\CartIntegration\EntryPoints\CartManagerWithVouchers;
 use AIArmada\Vouchers\Features\Lifecycle\Support\OrdersTableAvailability;
-use AIArmada\Vouchers\Platform\ExtensionRegistry;
-use AIArmada\Vouchers\Platform\FeatureCatalog;
-use AIArmada\Vouchers\Platform\FeatureModule;
 use AIArmada\Vouchers\Runtime\VoucherServiceInterface;
 use AIArmada\Vouchers\Services\VoucherService;
 use AIArmada\Vouchers\Stacking\Contracts\StackingPolicyInterface;
 use AIArmada\Vouchers\Stacking\StackingPolicy;
 use AIArmada\Vouchers\Support\VoucherRulesFactory;
-use RuntimeException;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
 final class VoucherServiceProvider extends PackageServiceProvider
 {
-    /** @var list<FeatureModule> */
-    private array $modules = [];
-
     public function configurePackage(Package $package): void
     {
         $package
@@ -99,10 +92,6 @@ final class VoucherServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
-        foreach ($this->modules as $module) {
-            $module->boot($this->app);
-        }
-
         $this->app->extend('cart', function (CartManagerInterface $manager): CartManagerInterface {
             if ($manager instanceof CartManagerWithVouchers) {
                 return $manager;
@@ -118,19 +107,9 @@ final class VoucherServiceProvider extends PackageServiceProvider
 
     private function registerFeatures(): void
     {
-        $catalog = FeatureCatalog::load(dirname(__DIR__), __NAMESPACE__);
-        $this->app->singleton(ExtensionRegistry::class, fn ($app): ExtensionRegistry => new ExtensionRegistry($app, $catalog['extensions']));
-
-        foreach (array_keys($catalog['features']) as $feature) {
-            $module = $this->app->make(__NAMESPACE__ . '\\Features\\' . $feature . '\\FeatureModule');
-
-            if (! $module instanceof FeatureModule) {
-                throw new RuntimeException('Invalid voucher feature module: ' . $feature);
-            }
-
-            $module->register($this->app);
-            $this->modules[] = $module;
-        }
+        $this->app->register(Features\CartIntegration\FeatureServiceProvider::class);
+        $this->app->register(Features\Lifecycle\FeatureServiceProvider::class);
+        $this->app->register(Features\Wallet\FeatureServiceProvider::class);
     }
 
     /**

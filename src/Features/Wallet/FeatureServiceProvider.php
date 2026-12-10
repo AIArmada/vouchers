@@ -15,13 +15,14 @@ use AIArmada\Vouchers\Features\Wallet\Api\WalletRemoval;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletStatistics;
 use AIArmada\Vouchers\Features\Wallet\Api\WalletTimestampTransition;
 use AIArmada\Vouchers\Features\Wallet\Queries\ReadWalletStatistics;
-use AIArmada\Vouchers\Platform\FeatureModule as FeatureModuleContract;
-use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
 
-final class FeatureModule implements FeatureModuleContract
+final class FeatureServiceProvider extends ServiceProvider
 {
-    public function register(Application $app): void
+    public function register(): void
     {
+        $app = $this->app;
+
         $app->bind(WalletClaim::class, AddVoucherToWallet::class);
         $app->bind(WalletEntryDeletion::class, DeleteWalletEntry::class);
         $app->bind(DeletedVoucherWalletCleanup::class, DeleteWalletEntry::class);
@@ -29,6 +30,4 @@ final class FeatureModule implements FeatureModuleContract
         $app->bind(WalletStatistics::class, ReadWalletStatistics::class);
         $app->bind(WalletTimestampTransition::class, TransitionWalletTimestamp::class);
     }
-
-    public function boot(Application $app): void {}
 }

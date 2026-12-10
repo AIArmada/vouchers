@@ -1,14 +1,10 @@
 {
-  "schema": 1,
-  "name": "CartIntegration",
-  "owns": {
-    "store:voucher-reservations": [
-      "AIArmada\\Vouchers\\Features\\CartIntegration\\Actions\\ManageVoucherReservations"
+    "schema": 1,
+    "name": "CartIntegration",
+    "owns": [
+        "store:voucher-reservations"
+    ],
+    "exports": [
+        "FeatureServiceProvider.php"
     ]
-  },
-  "extensions": {
-    "cart.conditions": [
-      "AIArmada\\Vouchers\\Features\\CartIntegration\\Extensions\\VoucherConditionProvider"
-    ]
-  }
 }

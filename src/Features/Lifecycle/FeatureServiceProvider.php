@@ -41,14 +41,15 @@ use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherCatalog;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherEligibility;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadVoucherUsageHistory;
 use AIArmada\Vouchers\Features\Lifecycle\Queries\ReadWalletVouchers;
-use AIArmada\Vouchers\Platform\FeatureModule as FeatureModuleContract;
 use Illuminate\Contracts\Events\Dispatcher;
-use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
 
-final class FeatureModule implements FeatureModuleContract
+final class FeatureServiceProvider extends ServiceProvider
 {
-    public function register(Application $app): void
+    public function register(): void
     {
+        $app = $this->app;
+
         $app->bind(VoucherUsageRecorder::class, RecordVoucherUsage::class);
         $app->bind(VoucherRedemption::class, RedeemVoucher::class);
         $app->bind(VoucherCreator::class, CreateVoucher::class);
@@ -73,8 +74,10 @@ final class FeatureModule implements FeatureModuleContract
         }
     }
 
-    public function boot(Application $app): void
+    public function boot(): void
     {
+        $app = $this->app;
+
         $app->make(Dispatcher::class)->listen(VoucherApplied::class, IncrementVoucherAppliedCount::class);
         $app->make(AffiliateIntegrationRegistrar::class)->register();
     }
